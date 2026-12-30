@@ -10,6 +10,30 @@
   const send=document.getElementById('send');
   let idx=null, loading=true;
   const HKEY='yaqeen_hist_v1';
+  const QKEY='yaqeen_queue_v1';
+
+  // ===== الطابور والرقم المرجعي =====
+  function queue(){ try{ return JSON.parse(localStorage.getItem(QKEY)||'[]'); }catch(e){ return []; } }
+  function saveQueue(list){ try{ localStorage.setItem(QKEY, JSON.stringify(list.slice(-50))); }catch(e){} }
+  // أرقام من ٢ لـ٩ بس: مفيش 0/O ولا 1/I
+  function refFor(q){
+    const list=queue();
+    const found=list.find(x=>x.q===q);
+    if(found) return found.ref;
+    let seed=0; for(const ch of String(q)) seed=(seed*31+ch.codePointAt(0))%100000;
+    let code=''; let x=seed||7;
+    for(let i=0;i<4;i++){ code += String(2 + (x%8)); x=Math.floor(x/8)+i*3; }
+    const ref='BSR-'+code;
+    list.push({ref, q, ts:Date.now(), status:'queued'});
+    saveQueue(list);
+    return ref;
+  }
+  function findRef(text){
+    const m=String(text||'').match(/BSR\s*-?\s*([2-9]{4})/i);
+    if(!m) return null;
+    const ref='BSR-'+m[1];
+    return {ref, item: queue().find(x=>x.ref===ref) || null};
+  }
   let hist=[];
   try{ hist=JSON.parse(localStorage.getItem(HKEY)||'[]'); }catch(e){ hist=[]; }
   function saveHist(){ try{ localStorage.setItem(HKEY, JSON.stringify(hist.slice(-6))); }catch(e){} }
@@ -98,15 +122,16 @@
   function renderMissing(box, q){
     box.classList.add('missing');
     box.innerHTML='';
-    box.appendChild(el('div','lead-note','الشبهة دي مش موجودة في المكتبة — سجلتها'));
-    box.appendChild(el('div', null, 'مش هجاوبك من غير مصدر. هبحث عنها في الكتب والمصادر السنية، وأجهّز لها صفحة كاملة برد ومصادره، وأرجعللك باللينك أول ما تتنشر.'));
+    const ref=refFor(q);
+    box.appendChild(el('div','lead-note','الشبهة دي مش موجودة في المكتبة — سجلتها برقم '+ref));
+    box.appendChild(el('div', null, 'مش هجاوبك من غير مصدر. هبحث عنها في الكتب والمصادر السنية، وأجهّز لها صفحة كاملة برد ومصادره، وأرجعللك باللينك أول ما تتنشر. رقمك المرجعي: '+ref+' — اسألني عنه في أي وقت («إيه أخبار '+ref+'»).'));
     const b=el('button','chip','سجّلها عندي');
     b.type='button';
     b.onclick=async()=>{
       b.disabled=true; b.textContent='بنسجل…';
       let queued=false;
       try{
-        const r=await fetch('api/report',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({q})});
+        const r=await fetch('api/report',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({q, ref})});
         queued=r.ok;
       }catch(e){ queued=false; }
       if(!queued){
@@ -122,7 +147,7 @@
       if(queued==='local'){ box.appendChild(el('div','lead-note','النسخة التجريبية دي مش متوصلة بطابور الموقع لسه — التسجيل هنا محلي على جهازك.')); }
     };
     box.appendChild(b);
-    if(window.YaqeenWA) window.YaqeenWA.attach(box, {answer:'الشبهة «'+q+'» مش موجودة في مكتبة موقع بصائر، وسجلناها وهنشتغل عليها ونبعتلك صفحة كاملة بردها ومصادرها.'}, q);
+    if(window.YaqeenWA) window.YaqeenWA.attach(box, {answer:'الشبهة «'+q+'» مش موجودة في مكتبة موقع بصائر. سجلناها برقم '+ref+' وهنشتغل عليها ونبعتلك صفحة كاملة بردها ومصادرها.'}, q);
   }
 
   async function askServer(q, usable){
@@ -155,6 +180,17 @@
     if(loading){ addBot().innerHTML='<span class="lead-note">لسه بحمّل المكتبة… ثانية</span>'; return; }
     const corrected=isCorrection(q);
     addUser(q);
+    // سؤال عن حالة رقم مرجعي
+    const ask=findRef(q);
+    if(ask){
+      const b=el('div','msg bot');
+      if(ask.item){
+        b.appendChild(el('div',null,'سؤالك رقم '+ask.ref+' عن: «'+ask.item.q+'» — لسه في الطابور. هبعتلك الصفحة والرد أول ما تتنشر.'));
+      } else {
+        b.appendChild(el('div',null,'مفيش سؤال بالرقم '+ask.ref+' عندي على الجهاز ده. لو بعته من متصفح تاني هتلاقيه هناك.'));
+      }
+      chat.appendChild(b); scroll(); return;
+    }
 
     const box=addBot();
     const hits=S.search(idx,q,CFG.maxHits||5).filter(h=>h.score>=1);
