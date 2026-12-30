@@ -37,7 +37,10 @@
   function fmt(text){
     let s=String(text||'');
     // شبكة أمان: أي سطر مفاتيح داخلي أو مسار ملف يتشال قبل العرض
-    s=s.split('\n').filter(line=>{
+    let lines=s.split('\n');
+    const cut=lines.findIndex(l=>/^\s*(المصادر|المصدر)\s*:?\s*$/.test(l));
+    if(cut>=0) lines=lines.slice(0,cut);
+    s=lines.filter(line=>{
       const l=line.trim();
       if(!l) return true;
       if(/^(VERDICT|USE|QUOTE|NOT_FOUND|CLARIFY)\s*:/i.test(l)) return false;
@@ -49,6 +52,7 @@
     }).join('\n');
     // لو فيه مسار ملف جوه سطر، شيله
     s=s.replace(/\b[a-z\-]+\/[\w\-\/]+\.html(#\S*)?\b/gi,'');
+    s=s.replace(/^\s*(الإجابة|الجواب|الرد)\s*:\s*/,'');
     s=s.replace(/\n\s*(\*\*)?(المصادر|المصدر)(\*\*)?\s*:?\s*\n[\s\S]*$/,'');
     s=s.replace(/\n?\*\*المصادر:?\*\*[\s\S]*$/,'').replace(/\n?المصادر:\s*[^\n]*$/,'');
     s=s.replace(/^\s*(الشبهة|الجواب)\s*:\s*/,'');
