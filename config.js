@@ -13,7 +13,7 @@
     openrouterModel: 'qwen/qwen4-35b-a3b',
     openrouterFallbackModel: 'z-ai/glm-5.3:free',
     // حد الاسترجاع: تحت الرقم ده البوت بيقول «مش عندي رد» ومش بيسأل الموديل أصلاً
-    minScore: 8.0,
+    minScore: 7.0,
     // نسبة الكلمات اللي المكتبة ما شافتهاش قبل كده اللي تعتبر السؤال برّه المكتبة
     unknownTermRatio: 0.25,
     maxHits: 5,
