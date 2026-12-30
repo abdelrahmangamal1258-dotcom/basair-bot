@@ -78,9 +78,11 @@ module.exports = async (req, res) => {
   }
   let passRescue = false;
   if(!passNormal && !passStrong && !passBody){
-    const re = S.search(idx(), q, 3, true);
+    const wide = S.search(idx(), q, 6, true);
+    const cluster = S.clusterPage(wide, 3, 8);
+    const re = wide.slice(0, 3);
     const be = re.length ? re[0].score : 0, oe = S.maxTitleOverlap(q, re);
-    passRescue = be >= (CFG.rescueMinScore || 18) && oe >= (CFG.rescueMinOverlap || 0.3);
+    passRescue = !!cluster || (be >= (CFG.rescueMinScore || 18) && oe >= (CFG.rescueMinOverlap || 0.3));
   }
   const unknown = !hits.length || (!passNormal && !passStrong && !passBody && !passRescue) || !S.pageExists(idx(), claim);
   const usable = unknown ? [] : hits;

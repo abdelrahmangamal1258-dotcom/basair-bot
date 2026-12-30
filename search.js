@@ -139,7 +139,22 @@
     return true;
   }
 
-  const api={norm,tokens,build,search,expand,titleOverlap,maxTitleOverlap,bodyCoverage,claimsPage,pageExists};
+  // تجمّع: لو ٣ نتايج أو أكتر من نفس الصفحة في أول ٦، دي إشارة موضوعية قوية
+  function clusterPage(hits, minCount, minScore){
+    if(!hits || hits.length<3) return null;
+    const by={};
+    for(const h of hits.slice(0,6)){
+      const base=h.doc.u.split('#')[0];
+      by[base]=by[base]||{n:0,best:0};
+      by[base].n++;
+      if(h.score>by[base].best) by[base].best=h.score;
+    }
+    for(const [u,v] of Object.entries(by)){
+      if(v.n>=(minCount||3) && v.best>=(minScore||8)) return {page:u, n:v.n, best:v.best};
+    }
+    return null;
+  }
+  const api={norm,tokens,build,search,expand,titleOverlap,maxTitleOverlap,bodyCoverage,clusterPage,claimsPage,pageExists};
   if(typeof module!=='undefined'&&module.exports) module.exports=api;
   else root.BasairSearch=api;
 })(typeof window!=='undefined'?window:globalThis);

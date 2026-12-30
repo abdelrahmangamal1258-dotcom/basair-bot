@@ -58,11 +58,14 @@
       passBody = best>=(CFG.bodyCoverageMinScore||12) && bc>=(CFG.bodyCoverageMinRatio||0.6);
     }
     // مسار الإنقاذ: إعادة بحث بتوسيع المرادفات
-    let passRescue=false;
+    let passRescue=false, cluster=null;
     if(!passNormal && !passStrong && idx && q){
-      const re=S.search(idx,q,3,true);
+      const wide=S.search(idx,q,6,true);
+      cluster=S.clusterPage(wide,3,8);
+      if(cluster) passRescue=true;
+      const re=wide.slice(0,3);
       const be=re.length?re[0].score:0, oe=S.maxTitleOverlap(q,re);
-      passRescue = be>=(CFG.rescueMinScore||18) && oe>=(CFG.rescueMinOverlap||0.3);
+      passRescue = passRescue || (be>=(CFG.rescueMinScore||18) && oe>=(CFG.rescueMinOverlap||0.3));
     }
     if(!passNormal && !passStrong && !passBody && !passRescue) return true;
     // سؤال بيدّعي وجود صفحة/شبهة برقم أو اسم مش موجودة
