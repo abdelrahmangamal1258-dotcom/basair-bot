@@ -32,7 +32,7 @@
     return '### مقطع ' + (i+1) + ': ' + d.t + '\nالرابط: ' + d.u + cites + '\n' + (d.x || '').slice(0, 3500);
   }
 
-  function build(q, hits, history, strictArabic, fixes){
+  function build(q, hits, history, strictArabic, fixes, forced){
     const blocks = (hits && hits.length) ? hits.map(docBlock).join('\n\n') : 'مفيش مقاطع مطابقة في المكتبة للسؤال ده.';
     let ctx = '';
     if(history && history.length){
@@ -40,6 +40,9 @@
         history.slice(-3).map(h=>'السائل: '+String(h.q||'').slice(0,200)+'\nالرد: '+String(h.a||'').slice(0,300)).join('\n---\n') + '\n\n';
     }
     let strict = strictArabic ? '\n\nتنبيه إلزامي: الرد اللي فات طلع فيه كلمة مش عربية. اكتب الرد المرة دي بعربي بالكامل، وممنوع أي حرف لاتيني خالص.\n' : '';
+    if(forced){
+      strict += '\n\nتنبيه: المقاطع المرفقة دي هي جواب السؤال في مكتبتنا (اتأكدنا آليًا). اكتب الرد منها. لو لسه شايف إنها مش بتجاوب، اكتب VERDICT: none بس.\n';
+    }
     if(fixes && fixes.length){
       strict += '\n\nتنبيه إلزامي: الرد اللي فات فيه حاجات مش موجودة حرفيًا في المقاطع:\n- ' + fixes.join('\n- ') +
         '\nشيلها خالص. ممنوع تكتب أي آية أو حديث أو اقتباس مش منسوخ حرفيًا من المقاطع. لو مش قادر تجاوب من غيرها، اكتب VERDICT: none.\n';

@@ -109,8 +109,8 @@
     return await r.json();
   }
 
-  async function askDirect(q, hits, strict, fixes){
-    const p=window.BasairPrompt.build(q, hits.slice(0,CFG.maxHitsToModel||4).map(h=>h.doc), hist, strict, fixes);
+  async function askDirect(q, hits, strict, fixes, forced){
+    const p=window.BasairPrompt.build(q, hits.slice(0,CFG.maxHitsToModel||4).map(h=>h.doc), hist, strict, fixes, forced);
     const r=await fetch(CFG.providerEndpoint||'https://text.pollinations.ai/openai',{
       method:'POST',headers:{'Content-Type':'application/json'},
       body:JSON.stringify({model:CFG.providerModel||'openai',messages:p.messages,temperature:0.2})
@@ -166,6 +166,13 @@
           saveHist();
           return;
         }
+      }
+      if((!data.found || data.verdict==='none') && usable.length){
+        // البوابة الآلية قالت إن فيه جواب — ندي الموديل فرصة تانية بتعليمات أوضح قبل ما نقفل
+        try{
+          const again=await askDirect(q, usable, false, null, true);
+          if(again && again.found && again.answer) data=again;
+        }catch(e){}
       }
       if(!data.found || data.verdict==='none'){ renderMissing(box,q); return; }
       if(data.use && data.use.length && data.sources){
