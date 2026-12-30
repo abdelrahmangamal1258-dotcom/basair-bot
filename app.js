@@ -9,6 +9,8 @@
   const input=document.getElementById('q');
   const send=document.getElementById('send');
   let idx=null, loading=true;
+  const hist=[]; // المحادثة: آخر أسئلة وردود، للفهم بس
+  function isCorrection(q){ return /^(لأ|لا\s|مش قصدي|قصدي|أقصد|انا اقصد|غلط|مش كده|بس\s)/.test(q.trim()); }
 
   function isUnknown(res){
     const m=res.meta||{};
@@ -91,13 +93,13 @@
   }
 
   async function askServer(q){
-    const r=await fetch('api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({q})});
+    const r=await fetch('api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({q,history:hist})});
     if(!r.ok) throw new Error('server '+r.status);
     return await r.json();
   }
 
   async function askDirect(q, hits){
-    const p=window.BasairPrompt.build(q, hits.slice(0,CFG.maxHitsToModel||4).map(h=>h.doc));
+    const p=window.BasairPrompt.build(q, hits.slice(0,CFG.maxHitsToModel||4).map(h=>h.doc), hist);
     const r=await fetch(CFG.providerEndpoint||'https://text.pollinations.ai/openai',{
       method:'POST',headers:{'Content-Type':'application/json'},
       body:JSON.stringify({model:CFG.providerModel||'openai',messages:p.messages,temperature:0.2})
@@ -111,13 +113,19 @@
     const j=await r.json();
     const raw=(j.choices&&j.choices[0]&&j.choices[0].message&&j.choices[0].message.content)||'';
     const out=window.BasairPrompt.parse(raw);
-    return {found:out.found, answer:out.answer, sources: out.found?p.sources:[]};
+    return {found:out.found, clarify:out.clarify, answer:out.answer, sources: out.found?p.sources:[]};
   }
 
   async function handle(q){
     if(!q) return;
     if(loading){ addBot().innerHTML='<span class="lead-note">لسه بحمّل المكتبة… ثانية</span>'; return; }
+    const corrected=isCorrection(q);
     addUser(q);
+    if(S.tokens(q).length<2){
+      const b=addBot(); b.innerHTML='';
+      b.appendChild(el('div',null,'ممكن توضّح أكتر؟ سطر واحد يكفي — الشبهة بتقول إيه بالظبط؟'));
+      return;
+    }
     const box=addBot();
     const hits=S.search(idx,q,CFG.maxHits||5).filter(h=>h.score>=1);
     if(isUnknown(hits)){ renderMissing(box,q); return; }
@@ -127,6 +135,8 @@
       catch(e){ data=await askDirect(q,hits); }
       if(!data.found){ renderMissing(box,q); return; }
       renderAnswer(box,data);
+      hist.push({q:(corrected?'(تصحيح) ':'')+q, a:data.answer});
+      if(hist.length>6) hist.shift();
     }catch(e){
       box.classList.add('missing');
       const msg = (String(e.code||'').indexOf('FREE_LIMIT')>=0 || /429|402/.test(String(e.message)))

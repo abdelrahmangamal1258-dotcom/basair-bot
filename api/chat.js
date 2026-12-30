@@ -58,6 +58,7 @@ module.exports = async (req, res) => {
   let body = req.body;
   if(typeof body === 'string'){ try{ body = JSON.parse(body); }catch(e){ body = {}; } }
   const q = String((body && body.q) || '').trim().slice(0, 800);
+  const history = Array.isArray(body && body.history) ? body.history.slice(-3) : [];
   if(!q){ res.status(400).json({error:'missing q'}); return; }
 
   const hits = S.search(idx(), q, CFG.maxHits || 5).filter(h=>h.score >= 1);
@@ -72,7 +73,7 @@ module.exports = async (req, res) => {
     return;
   }
 
-  const prompt = P.build(q, hits.slice(0, CFG.maxHitsToModel || 3).map(h=>h.doc));
+  const prompt = P.build(q, hits.slice(0, CFG.maxHitsToModel || 4).map(h=>h.doc), history);
   const provider = process.env.LLM_PROVIDER || (process.env.OPENROUTER_API_KEY ? 'openrouter' : 'pollinations');
   let raw = '';
   try{
@@ -84,6 +85,7 @@ module.exports = async (req, res) => {
   const out = P.parse(raw);
   res.status(200).json({
     found: out.found,
+    clarify: !!out.clarify,
     answer: out.answer,
     sources: out.found ? prompt.sources.slice(0,3) : [],
     provider, best
