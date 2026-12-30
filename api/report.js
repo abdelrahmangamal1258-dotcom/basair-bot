@@ -15,7 +15,8 @@ module.exports = async (req, res) => {
   let body = req.body;
   if(typeof body === 'string'){ try{ body = JSON.parse(body); }catch(e){ body = {}; } }
   const q = String((body && body.q) || '').trim().slice(0,800);
-  const ref = String((body && body.ref) || '').trim().match(/^BSR-[2-9]{4}$/) ? body.ref : newRef();
+  const rawRef = String((body && body.ref) || '').trim().toUpperCase().replace(/\s+/g,'');
+  const ref = /^BSR-[0-9]{4}$/.test(rawRef) ? rawRef : newRef();
   if(!q){ res.status(400).json({error:'missing q'}); return; }
 
   const token = process.env.GITHUB_TOKEN, repo = process.env.GITHUB_REPO;
