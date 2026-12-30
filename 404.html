@@ -35,6 +35,14 @@
   var ref='BSR-'+m[1];
   var item=null;
   try{ var q=JSON.parse(localStorage.getItem('yaqeen_queue_v1')||'[]'); item=q.filter(function(x){return x.ref===ref;})[0]||null; }catch(e){}
+  // لو فيه سيرفر، الحالة بتتجاب من الطابور المشترك
+  fetch('/basair-bot/api/ref?ref='+encodeURIComponent(ref)).then(function(r){return r.ok?r.json():null;}).then(function(srv){
+    if(!srv || !srv.status || srv.status==='unknown') return;
+    var head2='<div class="ref">'+ref+'</div>';
+    var pill = srv.status==='answered' ? '<span class="pill">الرد جاهز</span>' : '<span class="pill">في الطابور</span>';
+    var link = srv.url ? '<p><a class="btn" href="'+srv.url+'">افتح التذكرة</a></p>' : '';
+    card.innerHTML = head2+'<p>'+pill+'</p>'+(srv.question?'<p>السؤال: «'+srv.question+'»</p>':'')+link+'<a class="btn" href="/basair-bot/">اسأل سؤال تاني</a>';
+  }).catch(function(){});
   var head='<div class="ref">'+ref+'</div>';
   if(item){
     render(head+'<p><span class="pill">في الطابور</span></p><p>السؤال: «'+item.q+'»</p><p class="muted">مسجل بتاريخ '+new Date(item.ts).toLocaleDateString('ar-EG')+'. البحث في المصادر شغال، والصفحة الكاملة هتظهر هنا أول ما تخلص.</p><a class="btn" href="/basair-bot/">اسأل سؤال تاني</a>');

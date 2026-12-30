@@ -123,6 +123,8 @@
     box.classList.add('missing');
     box.innerHTML='';
     const ref=refFor(q);
+    // تسجيل تلقائي في الطابور (لو فيه سيرفر). الزائر مش محتاج يضغط حاجة.
+    (async()=>{ try{ await fetch('api/report',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({q, ref})}); }catch(e){} })();
     box.appendChild(el('div','lead-note','الشبهة دي مش موجودة في المكتبة — سجلتها برقم '+ref));
     box.appendChild(el('div', null, 'مش هجاوبك من غير مصدر. هبحث عنها في الكتب والمصادر السنية، وأجهّز لها صفحة كاملة برد ومصادره. رقمك المرجعي: '+ref+' — تقدر تفتح حالته في أي وقت من اللينك اللي تحت.'));
     const b=el('button','chip','سجّلها عندي');
