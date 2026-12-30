@@ -7,11 +7,10 @@
     provider: 'pollinations',
     providerEndpoint: 'https://text.pollinations.ai/openai',
     providerModel: 'openai',
-    // الموديل على OpenRouter (النسخة اللي على دالة سيرفر بس — المفتاح مش بيوصل للمتصفح)
-    // Qwen على OpenRouter مش مجاني حاليًا (مفيش أي موديل Qwen بـ:free) — فلو الحساب مفيهوش رصيد،
-    // الكود بيرجع تلقائيًا للموديل المجاني تحت.
-    openrouterModel: 'qwen/qwen4-35b-a3b',
-    openrouterFallbackModel: 'z-ai/glm-5.3:free',
+    // الموديلات على OpenRouter (النسخة اللي على دالة سيرفر بس — المفتاح مش بيوصل للمتصفح)
+    // الترتيب: Nemotron (أكبر نسخة مجانية) → Gemma 4 → المزوّد العام المجاني.
+    openrouterModel: 'nvidia/nemotron-3.5-super-vl:free',
+    openrouterFallbackModel: 'google/gemma-4-31b-it:free',
     // حد الاسترجاع: تحت الرقم ده البوت بيقول «مش عندي رد» ومش بيسأل الموديل أصلاً
     minScore: 7.0,
     // نسبة الكلمات اللي المكتبة ما شافتهاش قبل كده اللي تعتبر السؤال برّه المكتبة

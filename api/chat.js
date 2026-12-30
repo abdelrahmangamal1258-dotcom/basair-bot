@@ -75,13 +75,14 @@ module.exports = async (req, res) => {
   let raw = '';
   try{
     if(provider === 'openrouter'){
-      const primary = process.env.OPENROUTER_MODEL || CFG.openrouterModel || 'qwen/qwen4-35b-a3b';
-      const fallback = CFG.openrouterFallbackModel || 'z-ai/glm-5.3:free';
-      try{ raw = await callOpenRouter(prompt.messages, primary); }
-      catch(err){
-        if(/40[234]|insufficient|credit|not found/i.test(String(err.message))) raw = await callOpenRouter(prompt.messages, fallback);
-        else throw err;
+      const chain = [process.env.OPENROUTER_MODEL || CFG.openrouterModel,
+                     CFG.openrouterFallbackModel].filter(Boolean);
+      let lastErr=null;
+      for(const m of chain){
+        try{ raw = await callOpenRouter(prompt.messages, m); lastErr=null; break; }
+        catch(err){ lastErr=err; }
       }
+      if(lastErr){ raw = await callPollinations(prompt.messages); lastErr=null; }
     } else {
       raw = await callPollinations(prompt.messages);
     }

@@ -64,7 +64,6 @@
       });
       box.appendChild(wrap);
     }
-    if(window.YaqeenWA) window.YaqeenWA.attach(box, data, data._q || '');
   }
 
   function renderMissing(box, q){
@@ -94,7 +93,6 @@
       if(queued==='local'){ box.appendChild(el('div','lead-note','النسخة التجريبية دي مش متوصلة بطابور الموقع لسه — التسجيل هنا محلي على جهازك.')); }
     };
     box.appendChild(b);
-    if(window.YaqeenWA) window.YaqeenWA.attach(box, {answer:'الشبهة «'+q+'» مش موجودة في مكتبة موقع بصائر، وسجلناها وهنشتغل عليها ونبعتلك صفحة كاملة بردها ومصادرها.'}, q);
   }
 
   async function askServer(q, usable){
@@ -135,7 +133,6 @@
       try{ data=await askServer(q, usable); }
       catch(e){ data=await askDirect(q, usable); }
       if(!data.found){ renderMissing(box,q); return; }
-      data._q=q;
       renderAnswer(box,data);
       hist.push({q:(corrected?'(تصحيح) ':'')+q, a:data.answer});
       if(hist.length>6) hist.shift();
