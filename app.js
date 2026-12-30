@@ -54,7 +54,7 @@
       const wrap=el('div','sources');
       wrap.appendChild(el('h4', null, 'المصادر'));
       const seen=new Set();
-      data.sources.filter(s=>{ const k=(s.title||'')+'|'+(s.url||''); if(seen.has(k)) return false; seen.add(k); return true; }).forEach(s=>{
+      data.sources.filter(s=>{ const k=(s.title||'').trim(); if(seen.has(k)) return false; seen.add(k); return true; }).forEach(s=>{
         const card=el('div','src');
         const a=el('a', null, s.title||s.url);
         a.href=SITE+s.url; a.target='_blank'; a.rel='noopener';
@@ -107,8 +107,8 @@
     return await r.json();
   }
 
-  async function askDirect(q, hits){
-    const p=window.BasairPrompt.build(q, hits.slice(0,CFG.maxHitsToModel||4).map(h=>h.doc), hist);
+  async function askDirect(q, hits, strict){
+    const p=window.BasairPrompt.build(q, hits.slice(0,CFG.maxHitsToModel||4).map(h=>h.doc), hist, strict);
     const r=await fetch(CFG.providerEndpoint||'https://text.pollinations.ai/openai',{
       method:'POST',headers:{'Content-Type':'application/json'},
       body:JSON.stringify({model:CFG.providerModel||'openai',messages:p.messages,temperature:0.2})
@@ -138,6 +138,17 @@
       let data;
       try{ data=await askServer(q, usable); }
       catch(e){ data=await askDirect(q, usable); }
+      // فلتر اللاتيني: إعادة صياغة مرة واحدة، وبعدها رفض الرد
+      const hasLatin = (t)=>/[A-Za-z]{3,}/.test(String(t||''));
+      if(data.found && hasLatin(data.answer)){
+        try{ const again=await askDirect(q, usable, true); if(again && again.found && !hasLatin(again.answer)) data=again; }catch(e){}
+        if(hasLatin(data.answer)){
+          const b2=el('div','msg bot missing');
+          b2.appendChild(el('div',null,'معلش، الرد طلع فيه كلام مش عربي، ومش هبعتهولك كده. جرّب تسأل تاني بصيغة تانية.'));
+          box.remove(); chat.appendChild(b2);
+          return;
+        }
+      }
       if(!data.found || data.verdict==='none'){ renderMissing(box,q); return; }
       if(data.use && data.use.length && data.sources){
         const pick=data.use.filter(n=>n>=1&&n<=data.sources.length).map(n=>data.sources[n-1]);
