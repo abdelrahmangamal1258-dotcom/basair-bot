@@ -5,12 +5,13 @@
 */
 const S = require('../search.js');
 const P = require('../prompt.js');
+const CFG = require('../config.js');
 const CORPUS = require('../data/corpus.json');
 
 let IDX = null;
 function idx(){ if(!IDX) IDX = S.build(CORPUS); return IDX; }
 
-const MIN_SCORE = Number(process.env.MIN_SCORE || 6.0);
+const MIN_SCORE = Number(process.env.MIN_SCORE || CFG.minScore || 6.0);
 
 async function callOpenRouter(messages){
   const r = await fetch('https://openrouter.ai/api/v1/chat/completions', {
@@ -59,7 +60,7 @@ module.exports = async (req, res) => {
   const q = String((body && body.q) || '').trim().slice(0, 800);
   if(!q){ res.status(400).json({error:'missing q'}); return; }
 
-  const hits = S.search(idx(), q, 4).filter(h=>h.score >= 1);
+  const hits = S.search(idx(), q, CFG.maxHits || 4).filter(h=>h.score >= 1);
   const best = hits.length ? hits[0].score : 0;
 
   // Deterministic floor: clearly outside the library, don't even ask the model.
@@ -68,7 +69,7 @@ module.exports = async (req, res) => {
     return;
   }
 
-  const prompt = P.build(q, hits.slice(0,3).map(h=>h.doc));
+  const prompt = P.build(q, hits.slice(0, CFG.maxHitsToModel || 3).map(h=>h.doc));
   const provider = process.env.LLM_PROVIDER || (process.env.OPENROUTER_API_KEY ? 'openrouter' : 'pollinations');
   let raw = '';
   try{

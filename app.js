@@ -1,7 +1,8 @@
 /* Basair bot front-end: retrieve locally, ask the server, fall back to a keyless provider. */
 (function(){
   const SITE='https://basair-site.vercel.app';
-  const MIN_SCORE=6.0;
+  const CFG=window.BASAIR_CONFIG||{};
+  const MIN_SCORE=CFG.minScore||6.0;
   const chat=document.getElementById('chat');
   const form=document.getElementById('ask');
   const input=document.getElementById('q');
@@ -42,14 +43,26 @@
     box.innerHTML='';
     box.appendChild(el('div','lead-note','مفيش رد على الشبهة دي في المكتبة دلوقتي'));
     box.appendChild(el('div', null, 'الشبهة دي مش موجودة في مكتبتنا، وسجلناها وهنشتغل عليها. مش هجاوبك من غير مصدر.'));
-    const b=el('button','chip','سجّلها وقولّي لما تتنشر');
+    const b=el('button','chip','سجّلها عندي');
     b.type='button';
     b.onclick=async()=>{
       b.disabled=true; b.textContent='بنسجل…';
+      let queued=false;
       try{
-        await fetch('api/report',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({q})});
-        b.textContent='اتسجلت ✓';
-      }catch(e){ b.textContent='مقدرتش أسجلها'; b.disabled=false; }
+        const r=await fetch('api/report',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({q})});
+        queued=r.ok;
+      }catch(e){ queued=false; }
+      if(!queued){
+        try{
+          const key='basair_missing_v1';
+          const list=JSON.parse(localStorage.getItem(key)||'[]');
+          if(!list.includes(q)) list.push(q);
+          localStorage.setItem(key,JSON.stringify(list));
+          queued='local';
+        }catch(e){}
+      }
+      b.textContent = queued==='local' ? 'اتسجلت على جهازك ✓' : (queued ? 'اتسجلت في الطابور ✓' : 'مقدرتش أسجلها');
+      if(queued==='local'){ box.appendChild(el('div','lead-note','النسخة التجريبية دي مش متوصلة بطابور الموقع لسه — التسجيل هنا محلي على جهازك.')); }
     };
     box.appendChild(b);
   }
@@ -62,11 +75,16 @@
 
   async function askDirect(q, hits){
     const p=window.BasairPrompt.build(q, hits.slice(0,3).map(h=>h.doc));
-    const r=await fetch('https://text.pollinations.ai/openai',{
+    const r=await fetch(CFG.providerEndpoint||'https://text.pollinations.ai/openai',{
       method:'POST',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({model:'openai',messages:p.messages,temperature:0.2})
+      body:JSON.stringify({model:CFG.providerModel||'openai',messages:p.messages,temperature:0.2})
     });
-    if(!r.ok) throw new Error('provider '+r.status);
+    if(!r.ok){
+      let info={}; try{ info=await r.json(); }catch(e){}
+      const code=(info&&info.error&&info.error.code)||r.status;
+      const err=new Error('provider '+r.status); err.code=code; err.retryAfter=(info&&info.error&&info.error.retry_after)||null;
+      throw err;
+    }
     const j=await r.json();
     const raw=(j.choices&&j.choices[0]&&j.choices[0].message&&j.choices[0].message.content)||'';
     const out=window.BasairPrompt.parse(raw);
@@ -89,7 +107,14 @@
       renderAnswer(box,data);
     }catch(e){
       box.classList.add('missing');
-      box.innerHTML='<div class="err">حصلت مشكلة في الاتصال. جرّب تاني بعد شوية.</div>';
+      const msg = (String(e.code||'').indexOf('FREE_LIMIT')>=0 || /429|402/.test(String(e.message)))
+        ? 'الخدمة المجانية بتسمح برد واحد كل ٤٥ ثانية من نفس الشبكة. استنى شوية وجرّب تاني.'
+        : 'حصلت مشكلة في الاتصال. جرّب تاني بعد شوية.';
+      box.innerHTML='';
+      box.appendChild(el('div','err',msg));
+      const retry=el('button','chip','جرّب تاني'); retry.type='button';
+      retry.onclick=()=>{ box.remove(); handle(q); };
+      box.appendChild(retry);
     }
     scroll();
   }
