@@ -36,8 +36,19 @@
 
   function fmt(text){
     let s=String(text||'');
-    // شبكة أمان: شيل أي سطور حكم/اقتباس فاضلة من أول الرد
-    s=s.replace(/^\s*(?:VERDICT|USE|QUOTE)\s*:[^\n]*\n?/gim,'');
+    // شبكة أمان: أي سطر مفاتيح داخلي أو مسار ملف يتشال قبل العرض
+    s=s.split('\n').filter(line=>{
+      const l=line.trim();
+      if(!l) return true;
+      if(/^(VERDICT|USE|QUOTE|NOT_FOUND|CLARIFY)\s*:/i.test(l)) return false;
+      if(/^(المقطع المتاح|المقاطع المتاحة|سؤال السائل|الرابط|USE:)/.test(l)) return false;
+      if(/^[\w\-\/]+\.html(#.*)?$/.test(l)) return false;
+      if(/^[a-z\-]+\/[\w\-\/]+\.html/i.test(l)) return false;
+      if(/^(المصادر|المصدر)\s*:?\s*$/.test(l)) return false;
+      return true;
+    }).join('\n');
+    // لو فيه مسار ملف جوه سطر، شيله
+    s=s.replace(/\b[a-z\-]+\/[\w\-\/]+\.html(#\S*)?\b/gi,'');
     s=s.replace(/\n\s*(\*\*)?(المصادر|المصدر)(\*\*)?\s*:?\s*\n[\s\S]*$/,'');
     s=s.replace(/\n?\*\*المصادر:?\*\*[\s\S]*$/,'').replace(/\n?المصادر:\s*[^\n]*$/,'');
     s=s.replace(/^\s*(الشبهة|الجواب)\s*:\s*/,'');
@@ -45,6 +56,11 @@
     s=s.replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>');
     s=s.replace(/^\s*[*•-]\s+/gm,'• ');
     return s.trim();
+  }
+
+  function snippetOf(d){
+    const t=String((d && (d.l || d.x)) || '').replace(/\s+/g,' ').trim();
+    return t ? (t.length>140 ? t.slice(0,140)+'…' : t) : '';
   }
 
   function renderAnswer(box, data){
@@ -61,6 +77,8 @@
         const a=el('a', null, s.title||s.url);
         a.href=SITE+s.url; a.target='_blank'; a.rel='noopener';
         card.appendChild(a);
+        const sn = s.snippet || '';
+        if(sn){ card.appendChild(el('div','src-snip',sn)); }
         if(s.cites && s.cites.length){
           const chips=el('div','cites');
           s.cites.slice(0,8).forEach(c=>chips.appendChild(el('span','cite',c)));
@@ -124,7 +142,8 @@
     const j=await r.json();
     const raw=(j.choices&&j.choices[0]&&j.choices[0].message&&j.choices[0].message.content)||'';
     const out=window.BasairPrompt.parse(raw);
-    return {found:out.found, clarify:out.clarify, answer:out.answer, sources: out.found?p.sources:[]};
+    const srcs=(p.sources||[]).map((s,i)=>({...s, snippet: snippetOf(hits[i]&&hits[i].doc)}));
+    return {found:out.found, clarify:out.clarify, answer:out.answer, sources: out.found?srcs:[]};
   }
 
   async function handle(q){
