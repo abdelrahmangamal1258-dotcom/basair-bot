@@ -117,8 +117,16 @@
 
   function renderAnswer(box, data){
     box.innerHTML='';
+    const cleaned=fmt(data.answer||'');
+    const arabic=(cleaned.match(/[\u0600-\u06FF]/g)||[]).length;
+    if(arabic < 60){
+      box.classList.add('missing');
+      box.appendChild(el('div','lead-note','الرد اللي طلع مش كفاية'));
+      box.appendChild(el('div',null,'مش هبعتلك سطور مصادر من غير رد. جرّب تسأل بصيغة تانية، أو سيبها وأنا أسجلها.'));
+      return;
+    }
     const ans=el('div');
-    ans.innerHTML=fmt(data.answer||'');
+    ans.innerHTML=cleaned;
     box.appendChild(ans);
     if(data.sources && data.sources.length){
       const wrap=el('div','sources');
