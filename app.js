@@ -124,7 +124,7 @@
     box.innerHTML='';
     const ref=refFor(q);
     box.appendChild(el('div','lead-note','الشبهة دي مش موجودة في المكتبة — سجلتها برقم '+ref));
-    box.appendChild(el('div', null, 'مش هجاوبك من غير مصدر. هبحث عنها في الكتب والمصادر السنية، وأجهّز لها صفحة كاملة برد ومصادره، وأرجعللك باللينك أول ما تتنشر. رقمك المرجعي: '+ref+' — اسألني عنه في أي وقت («إيه أخبار '+ref+'»).'));
+    box.appendChild(el('div', null, 'مش هجاوبك من غير مصدر. هبحث عنها في الكتب والمصادر السنية، وأجهّز لها صفحة كاملة برد ومصادره. رقمك المرجعي: '+ref+' — تقدر تفتح حالته في أي وقت من اللينك اللي تحت.'));
     const b=el('button','chip','سجّلها عندي');
     b.type='button';
     b.onclick=async()=>{
@@ -146,6 +146,10 @@
       b.textContent = queued==='local' ? 'اتسجلت على جهازك ✓' : (queued ? 'اتسجلت في الطابور ✓' : 'مقدرتش أسجلها');
       if(queued==='local'){ box.appendChild(el('div','lead-note','النسخة التجريبية دي مش متوصلة بطابور الموقع لسه — التسجيل هنا محلي على جهازك.')); }
     };
+    const refLink=el('a','chip','حالة السؤال: '+ref);
+    refLink.href='ref/'+ref;
+    refLink.style.textDecoration='none';
+    box.appendChild(refLink);
     box.appendChild(b);
     if(window.YaqeenWA) window.YaqeenWA.attach(box, {answer:'الشبهة «'+q+'» مش موجودة في مكتبة موقع بصائر. سجلناها برقم '+ref+' وهنشتغل عليها ونبعتلك صفحة كاملة بردها ومصادرها.'}, q);
   }

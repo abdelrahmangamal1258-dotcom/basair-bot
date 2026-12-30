@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>حالة السؤال · يقين</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{--ink:#132420;--soft:#4b625c;--bg:#f7f5ef;--card:#fff;--line:#e2ded2;--accent:#0f6b5f}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:'IBM Plex Sans Arabic',system-ui,sans-serif;line-height:1.8}
+  .wrap{max-width:640px;margin:0 auto;padding:28px 18px}
+  a.brand{color:var(--ink);text-decoration:none;font-weight:700;font-size:20px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin-top:18px}
+  .ref{font-size:26px;font-weight:700;letter-spacing:1px;color:var(--accent)}
+  .muted{color:var(--soft);font-size:14px}
+  .pill{display:inline-block;background:#e7f1ee;color:#0b4b42;border-radius:999px;padding:2px 12px;font-size:13px}
+  .btn{display:inline-block;margin-top:14px;background:var(--accent);color:#fff;text-decoration:none;border-radius:12px;padding:10px 16px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="brand" href="/basair-bot/">يقين</a>
+  <div class="card" id="card">
+    <p class="muted">جاري التحميل…</p>
+  </div>
+  <p class="muted">الصفحة دي بتعرض حالة السؤال برقمه المرجعي. لو لسه في الطابور، هتلاقي هنا الرد والصفحة أول ما تجهز.</p>
+</div>
+<script>
+(function(){
+  var path=decodeURIComponent(location.pathname);
+  var m=path.match(/BSR\s*-?\s*([2-9]{4})/i);
+  var card=document.getElementById('card');
+  function render(html){ card.innerHTML=html; }
+  if(!m){ render('<p class="muted">مفيش رقم مرجعي في اللينك. الشكل الصح: <b>/ref/BSR-3742</b></p><a class="btn" href="/basair-bot/">ارجع للبوت</a>'); return; }
+  var ref='BSR-'+m[1];
+  var item=null;
+  try{ var q=JSON.parse(localStorage.getItem('yaqeen_queue_v1')||'[]'); item=q.filter(function(x){return x.ref===ref;})[0]||null; }catch(e){}
+  var head='<div class="ref">'+ref+'</div>';
+  if(item){
+    render(head+'<p><span class="pill">في الطابور</span></p><p>السؤال: «'+item.q+'»</p><p class="muted">مسجل بتاريخ '+new Date(item.ts).toLocaleDateString('ar-EG')+'. البحث في المصادر شغال، والصفحة الكاملة هتظهر هنا أول ما تخلص.</p><a class="btn" href="/basair-bot/">اسأل سؤال تاني</a>');
+  } else {
+    render(head+'<p><span class="pill">مش متسجل على الجهاز ده</span></p><p class="muted">الرقم المرجعي متسجل على الجهاز اللي اتبعت منه السؤال. لو حابب تتابعه من هنا، ابعت الرقم لفريق الموقع.</p><a class="btn" href="/basair-bot/">ارجع للبوت</a>');
+  }
+})();
+</script>
+</body>
+</html>
