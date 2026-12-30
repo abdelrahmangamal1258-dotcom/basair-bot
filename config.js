@@ -8,9 +8,9 @@
     providerEndpoint: 'https://text.pollinations.ai/openai',
     providerModel: 'openai',
     // الموديلات على OpenRouter (النسخة اللي على دالة سيرفر بس — المفتاح مش بيوصل للمتصفح)
-    // الترتيب: Nemotron (أكبر نسخة مجانية) → Gemma 4 → المزوّد العام المجاني.
+    // الترتيب: Nemotron (أكبر نسخة مجانية) → المزوّد العام المجاني (بدون أي مفتاح).
     openrouterModel: 'nvidia/nemotron-3.5-super-vl:free',
-    openrouterFallbackModel: 'google/gemma-4-31b-it:free',
+    openrouterFallbackModel: null,
     // حد الاسترجاع: تحت الرقم ده البوت بيقول «مش عندي رد» ومش بيسأل الموديل أصلاً
     minScore: 7.0,
     // نسبة الكلمات اللي المكتبة ما شافتهاش قبل كده اللي تعتبر السؤال برّه المكتبة

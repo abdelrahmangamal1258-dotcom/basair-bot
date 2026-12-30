@@ -75,8 +75,7 @@ module.exports = async (req, res) => {
   let raw = '';
   try{
     if(provider === 'openrouter'){
-      const chain = [process.env.OPENROUTER_MODEL || CFG.openrouterModel,
-                     CFG.openrouterFallbackModel].filter(Boolean);
+      const chain = [process.env.OPENROUTER_MODEL || CFG.openrouterModel].filter(Boolean);
       let lastErr=null;
       for(const m of chain){
         try{ raw = await callOpenRouter(prompt.messages, m); lastErr=null; break; }
