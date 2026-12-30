@@ -27,7 +27,9 @@
 
   function fmt(text){
     let s=String(text||'');
+    s=s.replace(/\n\s*(\*\*)?(المصادر|المصدر)(\*\*)?\s*:?\s*\n[\s\S]*$/,'');
     s=s.replace(/\n?\*\*المصادر:?\*\*[\s\S]*$/,'').replace(/\n?المصادر:\s*[^\n]*$/,'');
+    s=s.replace(/^\s*(الشبهة|الجواب)\s*:\s*/,'');
     s=s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
     s=s.replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>');
     s=s.replace(/^\s*[*•-]\s+/gm,'• ');
@@ -42,7 +44,8 @@
     if(data.sources && data.sources.length){
       const wrap=el('div','sources');
       wrap.appendChild(el('h4', null, 'المصادر'));
-      data.sources.forEach(s=>{
+      const seen=new Set();
+      data.sources.filter(s=>{ const k=(s.title||'')+'|'+(s.url||''); if(seen.has(k)) return false; seen.add(k); return true; }).forEach(s=>{
         const card=el('div','src');
         const a=el('a', null, s.title||s.url);
         a.href=SITE+s.url; a.target='_blank'; a.rel='noopener';
