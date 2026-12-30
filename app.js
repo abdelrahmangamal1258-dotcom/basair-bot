@@ -46,6 +46,11 @@
     if(!res.length) return true;
     const passNormal = best>=(CFG.minScore||10) && ov>=(CFG.minTitleOverlap||0.15);
     const passStrong = ov>=(CFG.strongOverlap||0.6) && best>=(CFG.strongOverlapMinScore||6);
+    let passBody=false;
+    if(!passNormal && !passStrong && res.length){
+      const bc=S.bodyCoverage(q,res[0].doc);
+      passBody = best>=(CFG.bodyCoverageMinScore||12) && bc>=(CFG.bodyCoverageMinRatio||0.6);
+    }
     // مسار الإنقاذ: إعادة بحث بتوسيع المرادفات
     let passRescue=false;
     if(!passNormal && !passStrong && idx && q){
@@ -53,7 +58,7 @@
       const be=re.length?re[0].score:0, oe=S.maxTitleOverlap(q,re);
       passRescue = be>=(CFG.rescueMinScore||18) && oe>=(CFG.rescueMinOverlap||0.3);
     }
-    if(!passNormal && !passStrong && !passRescue) return true;
+    if(!passNormal && !passStrong && !passBody && !passRescue) return true;
     // سؤال بيدّعي وجود صفحة/شبهة برقم أو اسم مش موجودة
     if(q){ const c=S.claimsPage(q); if(!S.pageExists(idx,c)) return true; }
     return false;

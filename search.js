@@ -106,6 +106,14 @@
     let hit=0; for(const t of qt) if(dt.has(t)) hit++;
     return hit/qt.size;
   }
+  // نسبة كلمات السؤال اللي موجودة في نص الصفحة نفسها (مش العنوان)
+  function bodyCoverage(q, doc){
+    const qt=[...new Set(tokens(q))];
+    if(!qt.length || !doc) return 0;
+    const dt=new Set(tokens(doc.x||''));
+    let hit=0; for(const t of qt) if(dt.has(t)) hit++;
+    return hit/qt.length;
+  }
   function maxTitleOverlap(q, hits){
     if(!hits||!hits.length) return 0;
     return Math.max.apply(null, hits.map(h=>titleOverlap(q,h.doc)));
@@ -131,7 +139,7 @@
     return true;
   }
 
-  const api={norm,tokens,build,search,expand,titleOverlap,maxTitleOverlap,claimsPage,pageExists};
+  const api={norm,tokens,build,search,expand,titleOverlap,maxTitleOverlap,bodyCoverage,claimsPage,pageExists};
   if(typeof module!=='undefined'&&module.exports) module.exports=api;
   else root.BasairSearch=api;
 })(typeof window!=='undefined'?window:globalThis);

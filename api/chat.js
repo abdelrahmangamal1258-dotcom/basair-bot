@@ -71,13 +71,18 @@ module.exports = async (req, res) => {
   const ov = S.maxTitleOverlap(q, hits);
   const passNormal = best >= MIN_SCORE && ov >= (CFG.minTitleOverlap || 0.15);
   const passStrong = ov >= (CFG.strongOverlap || 0.6) && best >= (CFG.strongOverlapMinScore || 6);
+  let passBody = false;
+  if(!passNormal && !passStrong && hits.length){
+    const bc = S.bodyCoverage(q, hits[0].doc);
+    passBody = best >= (CFG.bodyCoverageMinScore || 12) && bc >= (CFG.bodyCoverageMinRatio || 0.6);
+  }
   let passRescue = false;
-  if(!passNormal && !passStrong){
+  if(!passNormal && !passStrong && !passBody){
     const re = S.search(idx(), q, 3, true);
     const be = re.length ? re[0].score : 0, oe = S.maxTitleOverlap(q, re);
     passRescue = be >= (CFG.rescueMinScore || 18) && oe >= (CFG.rescueMinOverlap || 0.3);
   }
-  const unknown = !hits.length || (!passNormal && !passStrong && !passRescue) || !S.pageExists(idx(), claim);
+  const unknown = !hits.length || (!passNormal && !passStrong && !passBody && !passRescue) || !S.pageExists(idx(), claim);
   const usable = unknown ? [] : hits;
 
   const prompt = P.build(q, usable.slice(0, CFG.maxHitsToModel || 4).map(h=>h.doc), history);
