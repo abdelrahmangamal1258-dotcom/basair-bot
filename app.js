@@ -34,6 +34,8 @@
 
   function fmt(text){
     let s=String(text||'');
+    // شبكة أمان: شيل أي سطور حكم/اقتباس فاضلة من أول الرد
+    s=s.replace(/^\s*(?:VERDICT|USE|QUOTE)\s*:[^\n]*\n?/gim,'');
     s=s.replace(/\n\s*(\*\*)?(المصادر|المصدر)(\*\*)?\s*:?\s*\n[\s\S]*$/,'');
     s=s.replace(/\n?\*\*المصادر:?\*\*[\s\S]*$/,'').replace(/\n?المصادر:\s*[^\n]*$/,'');
     s=s.replace(/^\s*(الشبهة|الجواب)\s*:\s*/,'');
