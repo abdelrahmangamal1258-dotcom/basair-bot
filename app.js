@@ -109,8 +109,8 @@
     return await r.json();
   }
 
-  async function askDirect(q, hits, strict){
-    const p=window.BasairPrompt.build(q, hits.slice(0,CFG.maxHitsToModel||4).map(h=>h.doc), hist, strict);
+  async function askDirect(q, hits, strict, fixes){
+    const p=window.BasairPrompt.build(q, hits.slice(0,CFG.maxHitsToModel||4).map(h=>h.doc), hist, strict, fixes);
     const r=await fetch(CFG.providerEndpoint||'https://text.pollinations.ai/openai',{
       method:'POST',headers:{'Content-Type':'application/json'},
       body:JSON.stringify({model:CFG.providerModel||'openai',messages:p.messages,temperature:0.2})
@@ -140,14 +140,30 @@
       let data;
       try{ data=await askServer(q, usable); }
       catch(e){ data=await askDirect(q, usable); }
-      // فلتر اللاتيني: إعادة صياغة مرة واحدة، وبعدها رفض الرد
-      const hasLatin = (t)=>/[A-Za-z]{3,}/.test(String(t||''));
-      if(data.found && hasLatin(data.answer)){
-        try{ const again=await askDirect(q, usable, true); if(again && again.found && !hasLatin(again.answer)) data=again; }catch(e){}
-        if(hasLatin(data.answer)){
+      // مدقّق الأمانة: أي آية/حديث/اقتباس لازم يكون منسوخ حرفيًا من المقاطع + ممنوع حروف أجنبية
+      const vdocs = usable.map(h=>h.doc);
+      const V = window.BasairVerify;
+      if(data.found && V){
+        let vc = V.check(data.answer, vdocs);
+        if(!vc.ok){
+          const fixes = vc.problems.map(p=>p.text || (p.items||[]).join(' ')).filter(Boolean).slice(0,6);
+          try{
+            const again = await askDirect(q, usable, true, fixes);
+            if(again && again.found){
+              const vc2 = V.check(again.answer, vdocs);
+              if(vc2.ok) { data = again; vc = vc2; }
+            }
+          }catch(e){}
+        }
+        if(!vc.ok){
+          box.remove();
           const b2=el('div','msg bot missing');
-          b2.appendChild(el('div',null,'معلش، الرد طلع فيه كلام مش عربي، ومش هبعتهولك كده. جرّب تسأل تاني بصيغة تانية.'));
-          box.remove(); chat.appendChild(b2);
+          b2.appendChild(el('div','lead-note','الرد اللي طلع فيه كلام مش مسنود بالمصادر — رفضته'));
+          b2.appendChild(el('div',null,'مش هبعتلك رد فيه آية أو حديث أو اقتباس مش منسوخ من المكتبة. الشبهة دي سجلتها وهبحث عنها بمصادرها.'));
+          chat.appendChild(b2);
+          if(window.YaqeenWA) window.YaqeenWA.attach(b2, {answer:'الرد على «'+q+'» اتولد وفيه كلام مش مسنود بمصادر، فاترفض. هبحث عنها في الكتب وأرجعللك بصفحة كاملة.'}, q);
+          hist.push({q:(corrected?'(تصحيح) ':'')+q, a:'(اترفض: كلام مش مسنود)'});
+          saveHist();
           return;
         }
       }

@@ -4,7 +4,7 @@
    فيه مراقب DOM بيضيف الزرار لأي رد ظهر في الشات. */
 (function(root){
   var SITE = 'https://basair-site.vercel.app';
-  var MAX_URL = 6000;            // أقصى طول للرابط بعد الترميز (العربي بيتضاعف ~٦ مرات)
+  var MAX_URL = 3000;            // أقصى طول للرابط بعد الترميز
   var FOOT = '— يقين · بوت موقع بصائر';
 
   function pageUrl(u){
@@ -39,25 +39,11 @@
     return out.slice(0, 10);
   }
 
-  function cleanAnswer(a){
-    var s = String(a || '');
-    s = s.replace(/\n\s*(\*\*)?(المصادر|المصدر)(\*\*)?\s*:?\s*\n[\s\S]*$/, '');
-    // شيل سطور التوجيه اللي الموديل بيسرّبها (VERDICT/USE/FOUND...) — مش كلام لسائل
-    s = s.replace(/^[ \t]*\*{0,2}[ \t]*(VERDICT|USE|FOUND|ANSWER|CLARIFY|STATUS)[ \t]*:[^\n]*$/gim, '');
-    s = s.replace(/^[ \t]*\*{0,2}[ \t]*QUOTE[ \t]*:[ \t]*([^\n]*)$/gim, function(m, c){
-      return c.replace(/\*{1,2}[ \t]*$/, '').trim();
-    });
-    s = s.replace(/\n{3,}/g, '\n\n');
-    s = s.replace(/\*\*(.+?)\*\*/g, '*$1*');       // واتساب بيفهم *نجم واحد* للتعريف
-    s = s.replace(/^\s*[*•-]\s+/gm, '• ');
-    return s.trim();
-  }
-
   function compose(answer, srcs, opts){
     opts = opts || {};
     var p = [];
     if(opts.question) p.push('سؤال: ' + opts.question, '');
-    p.push(cleanAnswer(answer));
+    p.push(String(answer || '').trim());
     if(srcs.length){
       p.push('', 'المصادر:');
       srcs.forEach(function(s){
@@ -89,7 +75,7 @@
     var tail = '\n\n… (الرد كامل على الصفحة: ' + page + ')';
     var srcBlock = srcs.length ? ('\n\nالمصدر: ' + (((srcs[0].title || '').trim()) || pageUrl(srcs[0].url)) + ' — ' + pageUrl(srcs[0].url)) : '';
     var fixed = tail + srcBlock + '\n\n' + FOOT;
-    var full = cleanAnswer(answer);
+    var full = String(answer || '');
     var lo = 0, hi = full.length, best = '';
     while(lo <= hi){
       var mid = (lo + hi) >> 1;
@@ -112,10 +98,10 @@
   }
 
   function openWa(link){
-    var w = null;
-    try{ w = window.open(link, '_blank'); }catch(e){ w = null; }
-    if(w){ try{ w.opener = null; }catch(e){} }   // نفس أمان noopener من غير ما نرجّع null
-    else { window.location.href = link; }        // لو المتصفح منع النافذة الجديدة
+    try{
+      var w = window.open(link, '_blank', 'noopener');
+      if(!w) window.location.href = link;   // لو المتصفح منع النافذة الجديدة
+    }catch(e){ window.location.href = link; }
   }
 
   function attach(box, data, question){
