@@ -71,7 +71,7 @@
   function addBot(){ const m=el('div','msg bot'); const t=el('div','typing'); t.innerHTML='<i></i><i></i><i></i>'; m.appendChild(t); chat.appendChild(m); scroll(); return m; }
 
   function fmt(text){
-    let s=String(text||'');
+    let s=String(text||'').replace(/\*\*/g,'');
     // شبكة أمان: أي سطر مفاتيح داخلي أو مسار ملف يتشال قبل العرض
     let lines=s.split('\n');
     const cut=lines.findIndex(l=>/^\s*(المصادر|المصدر)\s*:?\s*$/.test(l));
@@ -84,6 +84,7 @@
       if(/^[\w\-\/]+\.html(#.*)?$/.test(l)) return false;
       if(/^[a-z\-]+\/[\w\-\/]+\.html/i.test(l)) return false;
       if(/^(المصادر|المصدر)\s*:?\s*$/.test(l)) return false;
+      if(/^[\s:،,.\-–—0-9]*$/.test(l)) return false;   // سطور فيها ترقيم/أرقام بس
       return true;
     }).join('\n');
     // لو فيه مسار ملف جوه سطر، شيله
