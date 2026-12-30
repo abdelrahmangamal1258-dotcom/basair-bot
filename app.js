@@ -2,6 +2,7 @@
 (function(){
   const SITE='https://basair-site.vercel.app';
   const CFG=window.BASAIR_CONFIG||{};
+  const S=window.BasairSearch;
   const MIN_SCORE=CFG.minScore||6.0;
   const chat=document.getElementById('chat');
   const form=document.getElementById('ask');
@@ -41,8 +42,8 @@
   function renderMissing(box, q){
     box.classList.add('missing');
     box.innerHTML='';
-    box.appendChild(el('div','lead-note','مفيش رد على الشبهة دي في المكتبة دلوقتي'));
-    box.appendChild(el('div', null, 'الشبهة دي مش موجودة في مكتبتنا، وسجلناها وهنشتغل عليها. مش هجاوبك من غير مصدر.'));
+    box.appendChild(el('div','lead-note','الشبهة دي مش موجودة في المكتبة — سجلتها'));
+    box.appendChild(el('div', null, 'مش هجاوبك من غير مصدر. هبحث عنها في الكتب والمصادر السنية، وأجهّز لها صفحة كاملة برد ومصادره، وأرجعللك باللينك أول ما تتنشر.'));
     const b=el('button','chip','سجّلها عندي');
     b.type='button';
     b.onclick=async()=>{
