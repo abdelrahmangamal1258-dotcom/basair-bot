@@ -29,7 +29,7 @@
     return ref;
   }
   function findRef(text){
-    const m=String(text||'').match(/BSR\s*-?\s*([2-9]{4})/i);
+    const m=String(text||'').match(/BSR\s*-?\s*([0-9]{4})/i);
     if(!m) return null;
     const ref='BSR-'+m[1];
     return {ref, item: queue().find(x=>x.ref===ref) || null};

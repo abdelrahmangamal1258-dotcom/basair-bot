@@ -28,7 +28,7 @@
 <script>
 (function(){
   var path=decodeURIComponent(location.pathname);
-  var m=path.match(/BSR\s*-?\s*([2-9]{4})/i);
+  var m=path.match(/BSR\s*-?\s*([0-9]{4})/i);
   var card=document.getElementById('card');
   function render(html){ card.innerHTML=html; }
   if(!m){ render('<p class="muted">مفيش رقم مرجعي في اللينك. الشكل الصح: <b>/ref/BSR-3742</b></p><a class="btn" href="/basair-bot/">ارجع للبوت</a>'); return; }
