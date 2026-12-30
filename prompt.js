@@ -32,8 +32,15 @@
     return '### مقطع ' + (i+1) + ': ' + d.t + '\nالرابط: ' + d.u + cites + '\n' + (d.x || '').slice(0, 3500);
   }
 
+  const MAX_PROMPT_CHARS = 9000; // المزوّد المجاني بيرفض أي prompt أكبر من ~16k، فنسيب هامش
   function build(q, hits, history, strictArabic, fixes, forced){
-    const blocks = (hits && hits.length) ? hits.map(docBlock).join('\n\n') : 'مفيش مقاطع مطابقة في المكتبة للسؤال ده.';
+    let blocks = (hits && hits.length) ? hits.map(docBlock).join('\n\n') : 'مفيش مقاطع مطابقة في المكتبة للسؤال ده.';
+    if(blocks.length > MAX_PROMPT_CHARS){
+      const per = Math.max(900, Math.floor(MAX_PROMPT_CHARS / Math.max(1, hits.length)) - 120);
+      blocks = hits.map((d,i)=>'### مقطع '+(i+1)+': '+d.t+'\nالرابط: '+d.u+
+        (((d.s&&d.s.length)?('\nمصادر مكتوبة في الصفحة: '+d.s.join(' · ')):''))+
+        '\n'+(d.x||'').slice(0,per)).join('\n\n');
+    }
     let ctx = '';
     if(history && history.length){
       ctx = 'المحادثة اللي قبل كده (للفهم بس، ممنوع تنسب منها حاجة):\n' +
