@@ -57,6 +57,7 @@
     opts = opts || {};
     var p = [];
     if(opts.question) p.push('سؤال: ' + opts.question, '');
+    if(opts.ref) p.push('الرقم المرجعي: ' + opts.ref, '');
     p.push(cleanAnswer(answer));
     if(srcs.length){
       p.push('', 'المصادر:');
@@ -81,7 +82,7 @@
       u = waUrl(compose(answer, srcs.slice(0, 1), opts));
       if(u.length <= MAX_URL) return u;
     }
-    var noQ = {page: opts.page || pageUrl(srcs.length ? srcs[0].url : '')};
+    var noQ = {ref: opts.ref || '', page: opts.page || pageUrl(srcs.length ? srcs[0].url : '')};
     u = waUrl(compose(answer, srcs.slice(0, 1), noQ));
     if(u.length <= MAX_URL) return u;
     // آخر حل: قص الرد عند حد جملة/كلمة، والفاضي يتفضل لينك الصفحة والمصدر الأول
@@ -111,6 +112,36 @@
     return best;
   }
 
+  // ===== الرقم المرجعي لأسئلة «مش عندي» =====
+  var REF_SEQ_KEY = 'yaqeen_ref_seq_v1', REF_MAP_KEY = 'yaqeen_refs_v1';
+  function refMap(){
+    try{ return JSON.parse(localStorage.getItem(REF_MAP_KEY) || '{}') || {}; }catch(e){ return {}; }
+  }
+  function refFor(q){
+    q = String(q || '').trim();
+    if(!q) return '';
+    var m = refMap();
+    if(m[q]) return m[q];
+    var n = 1042;
+    try{ n = parseInt(localStorage.getItem(REF_SEQ_KEY) || '1042', 10) || 1042; }catch(e){}
+    var used = {};
+    Object.keys(m).forEach(function(k){ used[m[k]] = 1; });
+    var ref;
+    do { ref = 'BSR-' + n; n++; } while(used[ref]);
+    m[q] = ref;
+    try{
+      localStorage.setItem(REF_MAP_KEY, JSON.stringify(m));
+      localStorage.setItem(REF_SEQ_KEY, String(n));
+    }catch(e){}
+    return ref;
+  }
+  function refFromBox(box){
+    var r = box.getAttribute ? box.getAttribute('data-ref') : '';
+    if(r) return r;
+    var m = (box.textContent || '').match(/BSR-\d{3,7}/);
+    return m ? m[0] : '';
+  }
+
   function openWa(link){
     var w = null;
     try{ w = window.open(link, '_blank'); }catch(e){ w = null; }
@@ -118,10 +149,18 @@
     else { window.location.href = link; }        // لو المتصفح منع النافذة الجديدة
   }
 
-  function attach(box, data, question){
+  function attach(box, data, question, ref){
     if(!box || box.querySelector('.wa-row')) return null;
     data = data || {};
     var srcs = uniqSources(data.sources);
+    var isMissing = !!(box.classList && box.classList.contains('missing'));
+    ref = ref || refFromBox(box) || (isMissing ? refFor(question) : '');
+    if(isMissing && ref && !box.querySelector('.wa-ref')){
+      var line = document.createElement('div');
+      line.className = 'wa-ref';
+      line.textContent = 'الرقم المرجعي: ' + ref;
+      box.appendChild(line);
+    }
     var wrap = document.createElement('div');
     wrap.className = 'wa-row';
     var b = document.createElement('button');
@@ -130,8 +169,14 @@
     b.textContent = 'ابعتهولي على واتساب';
     b.setAttribute('aria-label', 'ابعت الرد على واتساب');
     b.onclick = function(){
-      openWa(fit(data.answer || '', srcs, {
+      var body = data.answer || '';
+      if(isMissing && ref){
+        body = 'الشبهة «' + String(question || '').trim() + '» مش موجودة في مكتبتنا.\n'
+             + 'سجلناها بالرقم ده، وهنبني لها صفحة كاملة بردها ومصادرها، والرد هيجيلك على نفس الرقم المرجعي.';
+      }
+      openWa(fit(body, srcs, {
         question: question || '',
+        ref: ref || '',
         page: pageUrl(srcs.length ? srcs[0].url : '')
       }));
     };
@@ -181,7 +226,9 @@
       + 'font-weight:600;cursor:pointer}'
       + '.wa-btn:hover{background:#d8e9e4;border-color:#0f6b5f}'
       + '.wa-btn:active{transform:translateY(1px)}'
-      + '.wa-note{font-size:12px;color:#4b625c}';
+      + '.wa-note{font-size:12px;color:#4b625c}'
+      + '.wa-ref{font-size:13px;font-weight:600;color:#0b4b42;background:#fdf9ee;border:1px solid #e8d9b0;'
+      + 'border-radius:10px;padding:5px 10px;margin-top:8px;display:inline-block}';
     document.head.appendChild(s);
   }
 
@@ -213,7 +260,7 @@
     scan();
   }
 
-  root.YaqeenWA = {attach:attach, fit:fit, compose:compose, pageUrl:pageUrl, MAX_URL:MAX_URL};
+  root.YaqeenWA = {attach:attach, fit:fit, compose:compose, pageUrl:pageUrl, refFor:refFor, MAX_URL:MAX_URL};
 
   if(typeof document !== 'undefined'){
     if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', observe);
