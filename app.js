@@ -9,7 +9,10 @@
   const input=document.getElementById('q');
   const send=document.getElementById('send');
   let idx=null, loading=true;
-  const hist=[]; // المحادثة: آخر أسئلة وردود، للفهم بس
+  const HKEY='yaqeen_hist_v1';
+  let hist=[];
+  try{ hist=JSON.parse(localStorage.getItem(HKEY)||'[]'); }catch(e){ hist=[]; }
+  function saveHist(){ try{ localStorage.setItem(HKEY, JSON.stringify(hist.slice(-6))); }catch(e){} }
   function isCorrection(q){ return /^(لأ|لا\s|مش قصدي|قصدي|أقصد|انا اقصد|غلط|مش كده|بس\s)/.test(q.trim()); }
 
   function isUnknown(res){
@@ -92,8 +95,8 @@
     box.appendChild(b);
   }
 
-  async function askServer(q){
-    const r=await fetch('api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({q,history:hist})});
+  async function askServer(q, usable){
+    const r=await fetch('api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({q,history:hist,no_hits:!(usable&&usable.length)})});
     if(!r.ok) throw new Error('server '+r.status);
     return await r.json();
   }
@@ -121,22 +124,19 @@
     if(loading){ addBot().innerHTML='<span class="lead-note">لسه بحمّل المكتبة… ثانية</span>'; return; }
     const corrected=isCorrection(q);
     addUser(q);
-    if(S.tokens(q).length<2){
-      const b=addBot(); b.innerHTML='';
-      b.appendChild(el('div',null,'ممكن توضّح أكتر؟ سطر واحد يكفي — الشبهة بتقول إيه بالظبط؟'));
-      return;
-    }
+
     const box=addBot();
     const hits=S.search(idx,q,CFG.maxHits||5).filter(h=>h.score>=1);
-    if(isUnknown(hits)){ renderMissing(box,q); return; }
+    const usable=isUnknown(hits)?[]:hits;
     try{
       let data;
-      try{ data=await askServer(q); }
-      catch(e){ data=await askDirect(q,hits); }
+      try{ data=await askServer(q, usable); }
+      catch(e){ data=await askDirect(q, usable); }
       if(!data.found){ renderMissing(box,q); return; }
       renderAnswer(box,data);
       hist.push({q:(corrected?'(تصحيح) ':'')+q, a:data.answer});
       if(hist.length>6) hist.shift();
+      saveHist();
     }catch(e){
       box.classList.add('missing');
       const msg = (String(e.code||'').indexOf('FREE_LIMIT')>=0 || /429|402/.test(String(e.message)))
@@ -173,6 +173,11 @@
       const docs=await r.json();
       idx=S.build(docs);
       loading=false;
+      if(!hist.length){
+        const g=el('div','msg bot');
+        g.appendChild(el('div',null,'أهلًا 👋 أنا يقين. اسألني عن أي شبهة أو أي حاجة في الدين، وأنا أدوّر في مكتبة موقع بصائر وأجيبلك الرد بمصدره. ولو مش لاقيها، أقولك وأبحث عنها.'));
+        chat.appendChild(g);
+      }
       input.disabled=false;
       send.disabled=false;
       input.placeholder='اكتب سؤالك هنا…';

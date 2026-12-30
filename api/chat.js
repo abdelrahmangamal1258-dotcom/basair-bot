@@ -68,12 +68,9 @@ module.exports = async (req, res) => {
 
   // Deterministic floor: clearly outside the library, don't even ask the model.
   const unknown = !hits.length || best < MIN_SCORE || (total && rare/total >= (CFG.unknownTermRatio || 0.25));
-  if(unknown){
-    res.status(200).json({ found:false, answer:'الشبهة دي مش موجودة في مكتبتنا، وسجلناها وهنشتغل عليها.', sources:[], best, missing_terms: meta.df0 || [] });
-    return;
-  }
+  const usable = unknown ? [] : hits;
 
-  const prompt = P.build(q, hits.slice(0, CFG.maxHitsToModel || 4).map(h=>h.doc), history);
+  const prompt = P.build(q, usable.slice(0, CFG.maxHitsToModel || 4).map(h=>h.doc), history);
   const provider = process.env.LLM_PROVIDER || (process.env.OPENROUTER_API_KEY ? 'openrouter' : 'pollinations');
   let raw = '';
   try{
@@ -87,7 +84,7 @@ module.exports = async (req, res) => {
     found: out.found,
     clarify: !!out.clarify,
     answer: out.answer,
-    sources: out.found ? prompt.sources.slice(0,3) : [],
+    sources: out.found ? prompt.sources : [],
     provider, best
   });
 };
