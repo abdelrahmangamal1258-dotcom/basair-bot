@@ -64,7 +64,26 @@
     }
     return {ok: problems.length===0, problems};
   }
-  const api={check, foreignChars, quotes, ayahRefs, norm};
+  // إزالة كل حاجة مش مسنودة بدل رفض الرد كله
+  function sanitize(answer, docs){
+    let t=String(answer||'');
+    const blob=excerptBlob(docs);
+    // 1) اقتباسات مش موجودة → تتشال
+    t=t.replace(/[«"]([^»"]{12,400})[»"]/g,(m,q)=>{
+      const nq=norm(q);
+      const head=nq.split(' ').slice(0,6).join(' ');
+      return (blob.indexOf(nq)>=0 || (head.length>=12 && blob.indexOf(head)>=0)) ? m : '';
+    });
+    // 2) إشارات قرآنية مش موجودة في المقاطع → تتشال
+    const reA=new RegExp('(?:'+SURAS+')\\s*[:\\s]\\s*[٠-٩0-9]{1,3}','g');
+    t=t.replace(reA,(m)=>{ const n=norm(m); return blob.indexOf(n)>=0 ? m : ''; });
+    // 3) حروف أجنبية → تتشال
+    t=[...t].filter(ch=>/\s/.test(ch)||AR_OK.test(ch)).join('');
+    // 4) سطور فاضية زيادة
+    t=t.replace(/[ \t]{2,}/g,' ').replace(/\n{3,}/g,'\n\n').trim();
+    return t;
+  }
+  const api={check, sanitize, foreignChars, quotes, ayahRefs, norm};
   if(typeof module!=='undefined'&&module.exports) module.exports=api;
   else root.BasairVerify=api;
 })(typeof window!=='undefined'?window:globalThis);

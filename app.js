@@ -175,15 +175,23 @@
           }catch(e){}
         }
         if(!vc.ok){
-          box.remove();
-          const b2=el('div','msg bot missing');
-          b2.appendChild(el('div','lead-note','الرد اللي طلع فيه كلام مش مسنود بالمصادر — رفضته'));
-          b2.appendChild(el('div',null,'مش هبعتلك رد فيه آية أو حديث أو اقتباس مش منسوخ من المكتبة. الشبهة دي سجلتها وهبحث عنها بمصادرها.'));
-          chat.appendChild(b2);
-          if(window.YaqeenWA) window.YaqeenWA.attach(b2, {answer:'الرد على «'+q+'» اتولد وفيه كلام مش مسنود بمصادر، فاترفض. هبحث عنها في الكتب وأرجعللك بصفحة كاملة.'}, q);
-          hist.push({q:(corrected?'(تصحيح) ':'')+q, a:'(اترفض: كلام مش مسنود)'});
-          saveHist();
-          return;
+          // شيل الكلام غير المسنود، واعرض الباقي لو لسه فيه رد مفيد
+          const cleaned = V.sanitize(data.answer, vdocs);
+          const vc3 = V.check(cleaned, vdocs);
+          const arabicLen = (cleaned.match(/[\u0600-\u06FF]/g)||[]).length;
+          if(vc3.ok && arabicLen>=60){
+            data.answer = cleaned;
+          } else {
+            box.remove();
+            const b2=el('div','msg bot missing');
+            b2.appendChild(el('div','lead-note','مفيش رد أقدر أعرضه بضمان المصادر'));
+            b2.appendChild(el('div',null,'مش هبعتلك رد فيه آية أو حديث أو اقتباس مش منسوخ من المكتبة. الشبهة دي سجلتها وهبحث عنها بمصادرها.'));
+            chat.appendChild(b2);
+            if(window.YaqeenWA) window.YaqeenWA.attach(b2, {answer:'الرد على «'+q+'» اتولد وفيه كلام مش مسنود بمصادر، فاترفض. هبحث عنها في الكتب وأرجعللك بصفحة كاملة.'}, q);
+            hist.push({q:(corrected?'(تصحيح) ':'')+q, a:'(اترفض: كلام مش مسنود)'});
+            saveHist();
+            return;
+          }
         }
       }
       if((!data.found || data.verdict==='none') && usable.length){
