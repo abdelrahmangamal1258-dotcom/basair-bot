@@ -52,8 +52,11 @@
       let cov=0; for(const t of qT) if(tf.has(t)) cov++;
       if(s>0){ if(HUBS.has(idx.docs[i].u)) s*=0.35; scored.push({i,s:s*(0.6+0.4*cov/qT.length),cov}); }
     }
+    // terms the library has never seen: a strong signal the topic is absent
+    const df0=qT.filter(t=>!(df.get(t)>0));
     scored.sort((a,b)=>b.s-a.s);
     const top=scored.slice(0,k).map(x=>({doc:idx.docs[x.i],score:+x.s.toFixed(3),cov:x.cov,q:qT.length}));
+    top.meta={qTerms:qT, df0:df0, best:top.length?top[0].score:0};
     return top;
   }
   const api={norm,tokens,build,search};

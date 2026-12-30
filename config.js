@@ -8,9 +8,11 @@
     providerEndpoint: 'https://text.pollinations.ai/openai',
     providerModel: 'openai',
     // حد الاسترجاع: تحت الرقم ده البوت بيقول «مش عندي رد» ومش بيسأل الموديل أصلاً
-    minScore: 6.0,
-    maxHits: 4,
-    maxHitsToModel: 3
+    minScore: 8.0,
+    // نسبة الكلمات اللي المكتبة ما شافتهاش قبل كده اللي تعتبر السؤال برّه المكتبة
+    unknownTermRatio: 0.25,
+    maxHits: 5,
+    maxHitsToModel: 4
   };
   if(typeof module!=='undefined'&&module.exports) module.exports=cfg;
   else root.BASAIR_CONFIG=cfg;

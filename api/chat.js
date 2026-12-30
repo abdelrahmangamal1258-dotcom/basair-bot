@@ -60,12 +60,15 @@ module.exports = async (req, res) => {
   const q = String((body && body.q) || '').trim().slice(0, 800);
   if(!q){ res.status(400).json({error:'missing q'}); return; }
 
-  const hits = S.search(idx(), q, CFG.maxHits || 4).filter(h=>h.score >= 1);
+  const hits = S.search(idx(), q, CFG.maxHits || 5).filter(h=>h.score >= 1);
+  const meta = hits.meta || {};
   const best = hits.length ? hits[0].score : 0;
+  const rare = (meta.df0 || []).length, total = (meta.qTerms || []).length;
 
   // Deterministic floor: clearly outside the library, don't even ask the model.
-  if(!hits.length || best < MIN_SCORE){
-    res.status(200).json({ found:false, answer:'الشبهة دي مش موجودة في مكتبتنا، وسجلناها وهنشتغل عليها.', sources:[], best });
+  const unknown = !hits.length || best < MIN_SCORE || (total && rare/total >= (CFG.unknownTermRatio || 0.25));
+  if(unknown){
+    res.status(200).json({ found:false, answer:'الشبهة دي مش موجودة في مكتبتنا، وسجلناها وهنشتغل عليها.', sources:[], best, missing_terms: meta.df0 || [] });
     return;
   }
 

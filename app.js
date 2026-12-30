@@ -10,6 +10,15 @@
   const send=document.getElementById('send');
   let idx=null, loading=true;
 
+  function isUnknown(res){
+    const m=res.meta||{};
+    const best=res.length?res[0].score:0;
+    if(!res.length || best<(CFG.minScore||8)) return true;
+    const rare=(m.df0||[]).length, total=(m.qTerms||[]).length;
+    if(total && rare/total >= (CFG.unknownTermRatio||0.25)) return true;
+    return false;
+  }
+
   function el(tag, cls, text){ const e=document.createElement(tag); if(cls)e.className=cls; if(text!=null)e.textContent=text; return e; }
   function scroll(){ window.scrollTo({top:document.body.scrollHeight,behavior:'smooth'}); }
 
@@ -85,7 +94,7 @@
   }
 
   async function askDirect(q, hits){
-    const p=window.BasairPrompt.build(q, hits.slice(0,3).map(h=>h.doc));
+    const p=window.BasairPrompt.build(q, hits.slice(0,CFG.maxHitsToModel||4).map(h=>h.doc));
     const r=await fetch(CFG.providerEndpoint||'https://text.pollinations.ai/openai',{
       method:'POST',headers:{'Content-Type':'application/json'},
       body:JSON.stringify({model:CFG.providerModel||'openai',messages:p.messages,temperature:0.2})
@@ -107,9 +116,8 @@
     if(loading){ addBot().innerHTML='<span class="lead-note">لسه بحمّل المكتبة… ثانية</span>'; return; }
     addUser(q);
     const box=addBot();
-    const hits=S.search(idx,q,4).filter(h=>h.score>=1);
-    const best=hits.length?hits[0].score:0;
-    if(!hits.length || best<MIN_SCORE){ renderMissing(box,q); return; }
+    const hits=S.search(idx,q,CFG.maxHits||5).filter(h=>h.score>=1);
+    if(isUnknown(hits)){ renderMissing(box,q); return; }
     try{
       let data;
       try{ data=await askServer(q); }
