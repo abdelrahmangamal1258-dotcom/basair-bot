@@ -13,7 +13,7 @@ function idx(){ if(!IDX) IDX = S.build(CORPUS); return IDX; }
 
 const MIN_SCORE = Number(process.env.MIN_SCORE || CFG.minScore || 6.0);
 
-async function callOpenRouter(messages){
+async function callOpenRouter(messages, model){
   const r = await fetch('https://openrouter.ai/api/v1/chat/completions', {
     method:'POST',
     headers:{
@@ -23,7 +23,7 @@ async function callOpenRouter(messages){
       'X-Title':'Basair bot'
     },
     body: JSON.stringify({
-      model: process.env.OPENROUTER_MODEL || 'z-ai/glm-5.3:free',
+      model: model,
       messages,
       temperature: 0.2,
       max_tokens: 900
@@ -74,7 +74,17 @@ module.exports = async (req, res) => {
   const provider = process.env.LLM_PROVIDER || (process.env.OPENROUTER_API_KEY ? 'openrouter' : 'pollinations');
   let raw = '';
   try{
-    raw = provider === 'openrouter' ? await callOpenRouter(prompt.messages) : await callPollinations(prompt.messages);
+    if(provider === 'openrouter'){
+      const primary = process.env.OPENROUTER_MODEL || CFG.openrouterModel || 'qwen/qwen4-35b-a3b';
+      const fallback = CFG.openrouterFallbackModel || 'z-ai/glm-5.3:free';
+      try{ raw = await callOpenRouter(prompt.messages, primary); }
+      catch(err){
+        if(/40[234]|insufficient|credit|not found/i.test(String(err.message))) raw = await callOpenRouter(prompt.messages, fallback);
+        else throw err;
+      }
+    } else {
+      raw = await callPollinations(prompt.messages);
+    }
   }catch(err){
     res.status(502).json({error:String(err.message||err).slice(0,300), provider, best});
     return;

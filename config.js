@@ -7,6 +7,11 @@
     provider: 'pollinations',
     providerEndpoint: 'https://text.pollinations.ai/openai',
     providerModel: 'openai',
+    // الموديل على OpenRouter (النسخة اللي على دالة سيرفر بس — المفتاح مش بيوصل للمتصفح)
+    // Qwen على OpenRouter مش مجاني حاليًا (مفيش أي موديل Qwen بـ:free) — فلو الحساب مفيهوش رصيد،
+    // الكود بيرجع تلقائيًا للموديل المجاني تحت.
+    openrouterModel: 'qwen/qwen4-35b-a3b',
+    openrouterFallbackModel: 'z-ai/glm-5.3:free',
     // حد الاسترجاع: تحت الرقم ده البوت بيقول «مش عندي رد» ومش بيسأل الموديل أصلاً
     minScore: 8.0,
     // نسبة الكلمات اللي المكتبة ما شافتهاش قبل كده اللي تعتبر السؤال برّه المكتبة
