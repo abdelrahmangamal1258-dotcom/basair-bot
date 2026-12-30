@@ -1,0 +1,87 @@
+/* Basair bot API: retrieval over the site corpus + a grounded LLM answer.
+   Provider is config, not a lock:
+     LLM_PROVIDER = openrouter | pollinations   (default: openrouter if OPENROUTER_API_KEY is set, else pollinations)
+     OPENROUTER_API_KEY, OPENROUTER_MODEL, POLLINATIONS_MODEL, MIN_SCORE
+*/
+const S = require('../search.js');
+const P = require('../prompt.js');
+const CORPUS = require('../data/corpus.json');
+
+let IDX = null;
+function idx(){ if(!IDX) IDX = S.build(CORPUS); return IDX; }
+
+const MIN_SCORE = Number(process.env.MIN_SCORE || 6.0);
+
+async function callOpenRouter(messages){
+  const r = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+    method:'POST',
+    headers:{
+      'Authorization':'Bearer '+process.env.OPENROUTER_API_KEY,
+      'Content-Type':'application/json',
+      'HTTP-Referer':'https://basair-bot.vercel.app',
+      'X-Title':'Basair bot'
+    },
+    body: JSON.stringify({
+      model: process.env.OPENROUTER_MODEL || 'z-ai/glm-5.3:free',
+      messages,
+      temperature: 0.2,
+      max_tokens: 900
+    })
+  });
+  const j = await r.json().catch(()=>({}));
+  if(!r.ok) throw new Error('openrouter ' + r.status + ' ' + JSON.stringify(j).slice(0,300));
+  return (j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content) || '';
+}
+
+async function callPollinations(messages){
+  const r = await fetch('https://text.pollinations.ai/openai', {
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({
+      model: process.env.POLLINATIONS_MODEL || 'openai',
+      messages, temperature: 0.2
+    })
+  });
+  const txt = await r.text();
+  if(!r.ok) throw new Error('pollinations ' + r.status + ' ' + txt.slice(0,200));
+  try{
+    const j = JSON.parse(txt);
+    return (j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content) || '';
+  }catch(e){ return txt; }
+}
+
+module.exports = async (req, res) => {
+  res.setHeader('Access-Control-Allow-Origin','*');
+  if(req.method === 'OPTIONS'){ res.status(204).end(); return; }
+  if(req.method !== 'POST'){ res.status(405).json({error:'POST only'}); return; }
+  let body = req.body;
+  if(typeof body === 'string'){ try{ body = JSON.parse(body); }catch(e){ body = {}; } }
+  const q = String((body && body.q) || '').trim().slice(0, 800);
+  if(!q){ res.status(400).json({error:'missing q'}); return; }
+
+  const hits = S.search(idx(), q, 4).filter(h=>h.score >= 1);
+  const best = hits.length ? hits[0].score : 0;
+
+  // Deterministic floor: clearly outside the library, don't even ask the model.
+  if(!hits.length || best < MIN_SCORE){
+    res.status(200).json({ found:false, answer:'الشبهة دي مش موجودة في مكتبتنا، وسجلناها وهنشتغل عليها.', sources:[], best });
+    return;
+  }
+
+  const prompt = P.build(q, hits.slice(0,3).map(h=>h.doc));
+  const provider = process.env.LLM_PROVIDER || (process.env.OPENROUTER_API_KEY ? 'openrouter' : 'pollinations');
+  let raw = '';
+  try{
+    raw = provider === 'openrouter' ? await callOpenRouter(prompt.messages) : await callPollinations(prompt.messages);
+  }catch(err){
+    res.status(502).json({error:String(err.message||err).slice(0,300), provider, best});
+    return;
+  }
+  const out = P.parse(raw);
+  res.status(200).json({
+    found: out.found,
+    answer: out.answer,
+    sources: out.found ? prompt.sources.slice(0,3) : [],
+    provider, best
+  });
+};
