@@ -71,14 +71,20 @@ module.exports = async (req, res) => {
   const ov = S.maxTitleOverlap(q, hits);
   const passNormal = best >= MIN_SCORE && ov >= (CFG.minTitleOverlap || 0.15);
   const passStrong = ov >= (CFG.strongOverlap || 0.6) && best >= (CFG.strongOverlapMinScore || 6);
-  const unknown = !hits.length || (!passNormal && !passStrong) || !S.pageExists(idx(), claim);
+  let passRescue = false;
+  if(!passNormal && !passStrong){
+    const re = S.search(idx(), q, 3, true);
+    const be = re.length ? re[0].score : 0, oe = S.maxTitleOverlap(q, re);
+    passRescue = be >= (CFG.rescueMinScore || 18) && oe >= (CFG.rescueMinOverlap || 0.3);
+  }
+  const unknown = !hits.length || (!passNormal && !passStrong && !passRescue) || !S.pageExists(idx(), claim);
   const usable = unknown ? [] : hits;
 
   const prompt = P.build(q, usable.slice(0, CFG.maxHitsToModel || 4).map(h=>h.doc), history);
   const provider = process.env.LLM_PROVIDER || (process.env.OPENROUTER_API_KEY ? 'openrouter' : 'pollinations');
   let raw = '';
+  let usedModel = null;
   try{
-    let usedModel = null;
     if(provider === 'openrouter'){
       const envChain = process.env.OPENROUTER_MODELS || process.env.OPENROUTER_MODEL;
       const chain = (envChain ? envChain.split(',') : (CFG.openrouterModels || [CFG.openrouterModel])).map(s=>String(s).trim()).filter(Boolean);

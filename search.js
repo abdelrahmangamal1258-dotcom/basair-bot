@@ -17,6 +17,45 @@
     return n.split(' ').filter(w=>w.length>1&&!STOP.has(w));
   }
   const HUBS=new Set(['/index.html','/questions.html','/search.html','/shubuhat.html','/manhaj.html','/people.html','/minds.html','/ulum.html','/about.html','/shajara.html','/manhaj/masar.html','/net.html']);
+  // توسيع السؤال بمرادفات ومصطلحات الموقع (مش بديل عن البحث، بس بيكمّل الصياغات المختلفة)
+  const EXPANSIONS={
+    'اخطاء':['مطاعن','لحن','اعراب','نحوي','خطا'],
+    'لغويه':['اعراب','نحوي','لغه','لسان'],
+    'اعراب':['نحوي','لحن','مطاعن'],
+    'ميراث':['مواريث','وصيه','ترکه','انصبه'],
+    'وصيه':['ميراث','مواريث','ترکه'],
+    'جزيه':['ذمه','اهل الذمه','فتوحات','سيف'],
+    'رجم':['حد','حدود','زنا'],
+    'شر':['الم','مرض','بلاء','ابتلاء','قدر'],
+    'مرض':['الم','بلاء','ابتلاء','شر'],
+    'عبوديه':['رق','سبي','ملك يمين'],
+    'رق':['عبوديه','سبي'],
+    'طلاق':['نساء','مراه','خلع'],
+    'مراه':['نساء','طلاق','حجاب','ميراث'],
+    'حجاب':['مراه','نساء','لباس'],
+    'جهاد':['قتال','حرب','فتوحات','سيف'],
+    'سيف':['جهاد','فتوحات','قتال','حرب'],
+    'تناقض':['اختلاف','تعارض','مطاعن','نسخ'],
+    'نسخ':['تناقض','احكام','ايات'],
+    'معجزات':['اعجاز','علمي','قران','نبي'],
+    'اعجاز':['معجزات','علمي','قران'],
+    'نبي':['محمد','رسول','نبوة','سيره'],
+    'محمد':['نبي','رسول','سيره'],
+    'ربا':['فايدة','بنوك','اقتصاد'],
+    'خمر':['مسكر','شرب','حد'],
+    'غناء':['موسيقى','لهو','طرب'],
+    'صوره':['تصوير','رسم','تماثيل']
+  };
+  function expand(q){
+    const base=tokens(q);
+    const extra=[];
+    for(const t of base){
+      const ex=EXPANSIONS[t];
+      if(ex) for(const e of ex){ const n=norm(e); if(n && base.indexOf(n)<0) extra.push(n); }
+    }
+    return extra;
+  }
+
   function build(docs){
     const N=docs.length, df=new Map(), docToks=[], lens=[];
     docs.forEach((d,i)=>{
@@ -32,9 +71,10 @@
     const avg=lens.reduce((a,b)=>a+b,0)/N;
     return {docs,df,docToks,lens,avg,N};
   }
-  function search(idx,q,k){
+  function search(idx,q,k,useExpand){
     k=k||6;
-    const qT=[...new Set(tokens(q))];
+    const base=[...new Set(tokens(q))];
+    const qT = useExpand===false ? base : [...new Set(base.concat(expand(q)))];
     if(!qT.length) return [];
     const {df,docToks,lens,avg,N}=idx;
     const k1=1.2,b=0.75;
@@ -91,7 +131,7 @@
     return true;
   }
 
-  const api={norm,tokens,build,search,titleOverlap,maxTitleOverlap,claimsPage,pageExists};
+  const api={norm,tokens,build,search,expand,titleOverlap,maxTitleOverlap,claimsPage,pageExists};
   if(typeof module!=='undefined'&&module.exports) module.exports=api;
   else root.BasairSearch=api;
 })(typeof window!=='undefined'?window:globalThis);

@@ -46,7 +46,14 @@
     if(!res.length) return true;
     const passNormal = best>=(CFG.minScore||10) && ov>=(CFG.minTitleOverlap||0.15);
     const passStrong = ov>=(CFG.strongOverlap||0.6) && best>=(CFG.strongOverlapMinScore||6);
-    if(!passNormal && !passStrong) return true;
+    // مسار الإنقاذ: إعادة بحث بتوسيع المرادفات
+    let passRescue=false;
+    if(!passNormal && !passStrong && idx && q){
+      const re=S.search(idx,q,3,true);
+      const be=re.length?re[0].score:0, oe=S.maxTitleOverlap(q,re);
+      passRescue = be>=(CFG.rescueMinScore||18) && oe>=(CFG.rescueMinOverlap||0.3);
+    }
+    if(!passNormal && !passStrong && !passRescue) return true;
     // سؤال بيدّعي وجود صفحة/شبهة برقم أو اسم مش موجودة
     if(q){ const c=S.claimsPage(q); if(!S.pageExists(idx,c)) return true; }
     return false;
