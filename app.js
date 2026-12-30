@@ -134,9 +134,16 @@
       let data;
       try{ data=await askServer(q, usable); }
       catch(e){ data=await askDirect(q, usable); }
-      if(!data.found){ renderMissing(box,q); return; }
+      if(!data.found || data.verdict==='none'){ renderMissing(box,q); return; }
+      if(data.use && data.use.length && data.sources){
+        const pick=data.use.filter(n=>n>=1&&n<=data.sources.length).map(n=>data.sources[n-1]);
+        if(pick.length) data.sources=pick;
+      }
       data._q=q;
       renderAnswer(box,data);
+      if(data.verdict==='partial'){
+        box.appendChild(el('div','lead-note','ده اللي عندنا في المكتبة عن السؤال ده. الجزء الناقص سجلته وهبحث عنه.'));
+      }
       hist.push({q:(corrected?'(تصحيح) ':'')+q, a:data.answer});
       if(hist.length>6) hist.shift();
       saveHist();

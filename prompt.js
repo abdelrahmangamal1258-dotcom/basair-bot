@@ -11,9 +11,18 @@
     '• لو طلب «اختصر» أو «كمّل» أو قال «لأ مش قصدي كذا»، التزم بالطلب وكمّل على نفس المحادثة.',
     '• تقدر تتكلم في حاجة جانبية عادية (تنظيم وقت، مذاكرة، أسئلة عن الموقع نفسه) من غير مصادر.',
     '',
+    'أول حاجة في أي رد: سطر حكم واحد بالشكل ده بالظبط (مفيش أي كلام قبله):',
+    'VERDICT: full   ← لو المقاطع فيها جواب حقيقي للسؤال',
+    'VERDICT: partial ← لو جزء من السؤال بس متغطي',
+    'VERDICT: none    ← لو المقاطع مش بتجاوب السؤال (بتتكلم في نفس الموضوع مش كفاية)',
+    'وبعده سطر: USE: أرقام المقاطع اللي هتستخدمها (مثال: USE: 1,3).',
+    'وبعده سطر: QUOTE: جملة واحدة حرفية من المقطع اللي بتجاوب السؤال، منقولة بالحرف زي ما هي (من غير تصرف). لو مفيش جملة بتجاوب السؤال، اكتب QUOTE: NONE.',
+    'وبعد كده الرد نفسه. لو VERDICT: none، متكتبش أي رد خالص بعد السطرين دول.',
+    'لو السؤال بيدّعي وجود صفحة أو شبهة أو رقم شبهة في الموقع، ومافيش مقطع بالاسم/الرقم ده، يبقى VERDICT: none — وده مش معناه إنك تخترع محتواها.',
+    '',
     'الأمانة (دي اللي مفيش فيها تنازل):',
     '• أي كلام ديني أو رد على شبهة لازم يكون من المقاطع المرفقة بس. ممنوع تجيب معلومة أو مصدر أو رقم آية أو صفحة من برّه المقاطع.',
-    '• لو السؤال ديني/شبهة ومفيش مقاطع بتجاوبه: اكتب أول كلمة في ردك بالظبط NOT_FOUND، وبعدها سطر واحد: «مش عندي رد على دي في المكتبة — هبحث عنها في الكتب والمصادر وأرجعللك بالصفحة».',
+    '• لو السؤال ديني/شبهة ومفيش مقاطع بتجاوبه، الحكم VERDICT: none وبس.',
     '• لو المقاطع عن موضوع تاني، ما تعتبرهاش جواب — نفس القاعدة.',
     '• متقولش انت موديل، ومتعتذرش كتير، ومتكتبش عناوين بالنجوم (**). اكتب عربي بس.'
     ].join('\n');
@@ -41,17 +50,45 @@
   }
 
   function parse(text){
-    const t = String(text||'').trim();
+    let t = String(text||'').trim();
+    let verdict = null, use = null;
+    const mv = t.match(/^\s*VERDICT\s*:\s*(full|partial|none)/i);
+    if(mv){ verdict = mv[1].toLowerCase(); t = t.slice(mv[0].length); }
+    const mu = t.match(/^\s*USE\s*:\s*([0-9,\s]+)/i);
+    if(mu){ use = mu[1].split(',').map(x=>parseInt(x.trim(),10)).filter(n=>!isNaN(n)); t = t.slice(mu[0].length); }
+    let quote = null;
+    const mq = t.match(/^\s*QUOTE\s*:\s*([\s\S]*?)(?:\n|$)/i);
+    if(mq){ quote = mq[1].trim().replace(/^[«"']|[»"']$/g,''); t = t.slice(mq[0].length); if(/^NONE$/i.test(quote)) quote=null; }
+    t = t.trim();
+    if(verdict === 'none'){
+      return {found:false, clarify:false, verdict:'none', use, answer:''};
+    }
     const nf = /^[\s«"'*]*NOT_FOUND/i.test(t);
     const cl = /^[\s«"'*]*CLARIFY/i.test(t);
     return {
       found: !nf && !cl,
       clarify: cl,
+      verdict: verdict || (nf ? 'none' : 'full'),
+      use,
+      quote,
       answer: t.replace(/^[\s«"'*]*(NOT_FOUND|CLARIFY)[\s:.\-–—]*/i,'').trim()
     };
   }
 
-  const api={RULES, build, parse};
+  // التحقق: الاقتباس لازم يكون موجود حرفيًا في نص المقاطع (بعد التطبيع)
+  function verifyQuote(quote, docs){
+    if(!quote) return false;
+    const nq = (typeof normQ==='function'? normQ(quote) : quote);
+    if(nq.length < 20) return false;
+    return (docs||[]).some(d => normQ((d.x||'')+' '+(d.l||'')+' '+(d.t||'')).indexOf(nq) >= 0);
+  }
+  function normQ(s){
+    return String(s||'').replace(/[\u0610-\u061A\u064B-\u0652\u0640]/g,'')
+      .replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه')
+      .replace(/[^\p{L}\p{N}\s]/gu,' ').replace(/\s+/g,' ').trim();
+  }
+
+  const api={RULES, build, parse, verifyQuote, normQ};
   if(typeof module!=='undefined'&&module.exports) module.exports=api;
   else root.BasairPrompt=api;
 })(typeof window!=='undefined'?window:globalThis);

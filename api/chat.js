@@ -90,8 +90,14 @@ module.exports = async (req, res) => {
     return;
   }
   const out = P.parse(raw);
+  if(out.use && out.use.length && prompt.sources){
+    const pick=out.use.filter(n=>n>=1&&n<=prompt.sources.length).map(n=>prompt.sources[n-1]);
+    if(pick.length) prompt.sources=pick;
+  }
   res.status(200).json({
     found: out.found,
+    verdict: out.verdict,
+    use: out.use,
     clarify: !!out.clarify,
     answer: out.answer,
     sources: out.found ? prompt.sources : [],
