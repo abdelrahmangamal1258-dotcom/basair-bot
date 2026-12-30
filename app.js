@@ -86,7 +86,7 @@
       if(/^(المصادر|المصدر)\s*:?\s*$/.test(l)) return false;
       if(/^[\s:،,.\-–—0-9]*$/.test(l)) return false;   // سطور فيها ترقيم/أرقام بس
       return true;
-    }).join('\n');
+    }).map(line=>line.replace(/^[\s:،,.·\-–—]+/,'')).filter(l=>l.trim().length>0).join('\n');
     // لو فيه مسار ملف جوه سطر، شيله
     s=s.replace(/\b[a-z\-]+\/[\w\-\/]+\.html(#\S*)?\b/gi,'');
     s=s.replace(/^\s*(الإجابة|الجواب|الرد)\s*:\s*/,'');
