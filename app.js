@@ -37,6 +37,12 @@
   let hist=[];
   try{ hist=JSON.parse(localStorage.getItem(HKEY)||'[]'); }catch(e){ hist=[]; }
   function saveHist(){ try{ localStorage.setItem(HKEY, JSON.stringify(hist.slice(-6))); }catch(e){} }
+  // متابعة ولا سؤال جديد؟ (التاريخ بيتحط في البرومبت بس لو الكلام متابعة)
+  function isFollowUp(q){
+    const t=String(q||'').trim();
+    if(S.tokens(t).length <= 4) return true;
+    return /^(طب|و\s|ولا|كمّل|كمل|اختصر|بس|ليه|ليه؟|ازاي يعني|مقصدي|قصدي|لأ|لا\s|صح|تمام|طيب|وبعدين|وإيه|وايه)/.test(t);
+  }
   function isCorrection(q){ return /^(لأ|لا\s|مش قصدي|قصدي|أقصد|انا اقصد|غلط|مش كده|بس\s)/.test(q.trim()); }
 
   function isUnknown(res,q){
@@ -176,7 +182,8 @@
   }
 
   async function askDirect(q, hits, strict, fixes, forced){
-    const p=window.BasairPrompt.build(q, hits.slice(0,CFG.maxHitsToModel||4).map(h=>h.doc), hist, strict, fixes, forced);
+    const ctxHist = isFollowUp(q) ? hist : [];
+    const p=window.BasairPrompt.build(q, hits.slice(0,CFG.maxHitsToModel||4).map(h=>h.doc), ctxHist, strict, fixes, forced);
     const r=await fetch(CFG.providerEndpoint||'https://text.pollinations.ai/openai',{
       method:'POST',headers:{'Content-Type':'application/json'},
       body:JSON.stringify({model:CFG.providerModel||'openai',messages:p.messages,temperature:0.2})
