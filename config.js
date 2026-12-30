@@ -12,7 +12,9 @@
     openrouterModel: 'nvidia/nemotron-3.5-super-vl:free',
     openrouterFallbackModel: null,
     // حد الاسترجاع: تحت الرقم ده البوت بيقول «مش عندي رد» ومش بيسأل الموديل أصلاً
-    minScore: 7.0,
+    minScore: 10.0,
+    // نسبة كلمات السؤال اللي لازم تكون في عنوان/مقدمة أفضل صفحة (بوابة التطابق الموضوعي)
+    minTitleOverlap: 0.15,
     // نسبة الكلمات اللي المكتبة ما شافتهاش قبل كده اللي تعتبر السؤال برّه المكتبة
     unknownTermRatio: 0.25,
     maxHits: 5,

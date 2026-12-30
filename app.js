@@ -15,12 +15,14 @@
   function saveHist(){ try{ localStorage.setItem(HKEY, JSON.stringify(hist.slice(-6))); }catch(e){} }
   function isCorrection(q){ return /^(لأ|لا\s|مش قصدي|قصدي|أقصد|انا اقصد|غلط|مش كده|بس\s)/.test(q.trim()); }
 
-  function isUnknown(res){
+  function isUnknown(res,q){
     const m=res.meta||{};
     const best=res.length?res[0].score:0;
-    if(!res.length || best<(CFG.minScore||8)) return true;
-    const rare=(m.df0||[]).length, total=(m.qTerms||[]).length;
-    if(total && rare/total >= (CFG.unknownTermRatio||0.25)) return true;
+    if(!res.length || best<(CFG.minScore||10)) return true;
+    // بوابة التطابق الموضوعي: كلمات السؤال لازم تكون في عنوان/مقدمة أفضل صفحة
+    if(S.maxTitleOverlap(q,res) < (CFG.minTitleOverlap||0.15)) return true;
+    // سؤال بيدّعي وجود صفحة/شبهة برقم أو اسم مش موجودة
+    if(q){ const c=S.claimsPage(q); if(!S.pageExists(idx,c)) return true; }
     return false;
   }
 
@@ -129,7 +131,7 @@
 
     const box=addBot();
     const hits=S.search(idx,q,CFG.maxHits||5).filter(h=>h.score>=1);
-    const usable=isUnknown(hits)?[]:hits;
+    const usable=isUnknown(hits,q)?[]:hits;
     try{
       let data;
       try{ data=await askServer(q, usable); }

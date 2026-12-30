@@ -59,7 +59,39 @@
     top.meta={qTerms:qT, df0:df0, best:top.length?top[0].score:0};
     return top;
   }
-  const api={norm,tokens,build,search};
+  function titleOverlap(q, doc){
+    const qt=new Set(tokens(q));
+    const dt=new Set(tokens((doc.t||'')+' '+(doc.l||'')));
+    if(!qt.size) return 0;
+    let hit=0; for(const t of qt) if(dt.has(t)) hit++;
+    return hit/qt.size;
+  }
+  function maxTitleOverlap(q, hits){
+    if(!hits||!hits.length) return 0;
+    return Math.max.apply(null, hits.map(h=>titleOverlap(q,h.doc)));
+  }
+  // سؤال بيدّعي وجود صفحة/شبهة برقم أو باسم في الموقع
+  function claimsPage(q){
+    const s=norm(q);
+    const num=s.match(/(?:رقم|شبهه رقم)\s*([0-9]{1,4})/);
+    const named=s.match(/صفحه[^\n]{0,30}?(?:اسمها|اسمه|باسم|عنوانها|بعنوان)\s*([^\n]{2,60})/);
+    return {num: num?num[1]:null, name: named?named[1].trim():null};
+  }
+  function pageExists(idx, claim){
+    if(claim.num){
+      const n=claim.num;
+      if(idx.docs.some(d=>new RegExp('(^|[^0-9])'+n+'([^0-9]|$)').test((d.t||'')+' '+(d.u||'')))) return true;
+      return false;
+    }
+    if(claim.name){
+      const nt=tokens(String(claim.name).replace(/[«»"'،.]/g,' '));
+      if(!nt.length) return true;
+      return idx.docs.some(d=>{ const dt=new Set(tokens((d.t||'')+' '+(d.u||''))); return nt.every(t=>dt.has(t)); });
+    }
+    return true;
+  }
+
+  const api={norm,tokens,build,search,titleOverlap,maxTitleOverlap,claimsPage,pageExists};
   if(typeof module!=='undefined'&&module.exports) module.exports=api;
   else root.BasairSearch=api;
 })(typeof window!=='undefined'?window:globalThis);
