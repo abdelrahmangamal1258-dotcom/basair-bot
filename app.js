@@ -80,8 +80,13 @@
     let s=String(text||'').replace(/\*\*/g,'');
     // شبكة أمان: أي سطر مفاتيح داخلي أو مسار ملف يتشال قبل العرض
     let lines=s.split('\n');
-    const cut=lines.findIndex(l=>/^\s*(المصادر|المصدر)\s*:?\s*$/.test(l));
-    if(cut>=0) lines=lines.slice(0,cut);
+    const heads=lines.map((l,i)=>/^\s*(المصادر|المصدر)\s*:?\s*$/.test(l)?i:-1).filter(i=>i>=0);
+    if(heads.length){
+      const last=heads[heads.length-1];
+      const before=lines.slice(0,last).join(' ').trim();
+      if(last>0 && before.length>40) lines=lines.slice(0,last);           // اقصر عنده لو فيه رد قبله
+      else lines=lines.filter((l,i)=>heads.indexOf(i)<0);                 // شيل العنوان بس
+    }
     s=lines.filter(line=>{
       const l=line.trim();
       if(!l) return true;
