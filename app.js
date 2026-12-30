@@ -143,6 +143,8 @@
       idx=S.build(docs);
       loading=false;
       input.disabled=false;
+      send.disabled=false;
+      input.placeholder='اكتب سؤالك هنا…';
     }catch(e){
       loading=false;
       chat.appendChild(el('div','msg bot missing','مقدرتش أحمّل مكتبة الموقع. جرّب تحديث الصفحة.'));
