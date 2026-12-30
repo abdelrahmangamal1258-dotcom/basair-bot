@@ -11,10 +11,19 @@
     s=s.replace(/[^\p{L}\p{N}\s]/gu,' ');
     return s.toLowerCase().replace(/\s+/g,' ').trim();
   }
+  // تجريد خفيف: بيوحّد «بتتناقض/تناقضات/التناقض» على جذر واحد
+  const PREFIX=['ال','وال','بال','كال','فال','لل','و','ف','ب','ك','ل'];
+  const SUFFIX=['ات','ون','ين','ها','هم','هما','ية','يه','نا','كم','هن'];
+  function stem(w){
+    let x=w;
+    for(const p of PREFIX){ if(x.length-p.length>=3 && x.indexOf(p)===0){ x=x.slice(p.length); break; } }
+    for(const suf of SUFFIX){ if(x.length-suf.length>=3 && x.endsWith(suf)){ x=x.slice(0,x.length-suf.length); break; } }
+    return x;
+  }
   function tokens(s){
     const n=norm(s);
     if(!n)return [];
-    return n.split(' ').filter(w=>w.length>1&&!STOP.has(w));
+    return n.split(' ').filter(w=>w.length>1&&!STOP.has(w)).map(stem);
   }
   const HUBS=new Set(['/index.html','/questions.html','/search.html','/shubuhat.html','/manhaj.html','/people.html','/minds.html','/ulum.html','/about.html','/shajara.html','/manhaj/masar.html','/net.html']);
   // توسيع السؤال بمرادفات ومصطلحات الموقع (مش بديل عن البحث، بس بيكمّل الصياغات المختلفة)

@@ -161,7 +161,7 @@
     // تسجيل تلقائي في الطابور (لو فيه سيرفر). الزائر مش محتاج يضغط حاجة.
     (async()=>{ try{ await fetch('api/report',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({q, ref})}); }catch(e){} })();
     box.appendChild(el('div','lead-note','الشبهة دي مش موجودة في المكتبة — سجلتها برقم '+ref));
-    box.appendChild(el('div', null, 'مش هجاوبك من غير مصدر. هبحث عنها في الكتب والمصادر السنية، وأجهّز لها صفحة كاملة برد ومصادره. رقمك المرجعي: '+ref+' — تقدر تفتح حالته في أي وقت من اللينك اللي تحت.'));
+    box.appendChild(el('div', null, 'مش هجاوبك من غير مصدر. سجلناها برقم '+ref+' عشان تتراجع، ولو اتضاف لها رد بمصادره هتلاقيه على الموقع. تقدر تفتح حالة السؤال من اللينك اللي تحت.'));
     const b=el('button','chip','سجّلها عندي');
     b.type='button';
     b.onclick=async()=>{
@@ -235,7 +235,16 @@
     }
 
     const box=addBot();
-    const hits=S.search(idx,q,CFG.maxHits||5).filter(h=>h.score>=1);
+    let hits=S.search(idx,q,CFG.maxHits||5).filter(h=>h.score>=1);
+    if(isUnknown(hits,q)){
+      // لو فيه تجمّع صفحة، استخدم مستنداتها هي كمصادر
+      const wide=S.search(idx,q,6,true);
+      const cl=S.clusterPage(wide,3,8);
+      if(cl){
+        const pageHits=wide.filter(h=>h.doc.u.split('#')[0]===cl.page);
+        if(pageHits.length){ hits=pageHits; }
+      }
+    }
     const usable=isUnknown(hits,q)?[]:hits;
     try{
       let data;

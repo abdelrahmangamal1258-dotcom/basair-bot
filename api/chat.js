@@ -85,7 +85,15 @@ module.exports = async (req, res) => {
     passRescue = !!cluster || (be >= (CFG.rescueMinScore || 18) && oe >= (CFG.rescueMinOverlap || 0.3));
   }
   const unknown = !hits.length || (!passNormal && !passStrong && !passBody && !passRescue) || !S.pageExists(idx(), claim);
-  const usable = unknown ? [] : hits;
+  let usable = unknown ? [] : hits;
+  if(unknown){
+    const wide = S.search(idx(), q, 6, true);
+    const cl = S.clusterPage(wide, 3, 8);
+    if(cl){
+      const pageHits = wide.filter(h=>h.doc.u.split('#')[0]===cl.page);
+      if(pageHits.length) usable = pageHits;
+    }
+  }
 
   const followUp = S.tokens(q).length <= 4 || /^(طب|و\s|كمّل|كمل|اختصر|ليه|مقصدي|قصدي|لأ|لا\s|طيب|وبعدين)/.test(q);
   const history = followUp ? rawHistory : [];
