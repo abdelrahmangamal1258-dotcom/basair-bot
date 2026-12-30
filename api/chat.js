@@ -68,9 +68,10 @@ module.exports = async (req, res) => {
 
   // Deterministic floor: clearly outside the library, don't even ask the model.
   const claim = S.claimsPage(q);
-  const unknown = !hits.length || best < MIN_SCORE
-    || S.maxTitleOverlap(q, hits) < (CFG.minTitleOverlap || 0.15)
-    || !S.pageExists(idx(), claim);
+  const ov = S.maxTitleOverlap(q, hits);
+  const passNormal = best >= MIN_SCORE && ov >= (CFG.minTitleOverlap || 0.15);
+  const passStrong = ov >= (CFG.strongOverlap || 0.6) && best >= (CFG.strongOverlapMinScore || 6);
+  const unknown = !hits.length || (!passNormal && !passStrong) || !S.pageExists(idx(), claim);
   const usable = unknown ? [] : hits;
 
   const prompt = P.build(q, usable.slice(0, CFG.maxHitsToModel || 4).map(h=>h.doc), history);

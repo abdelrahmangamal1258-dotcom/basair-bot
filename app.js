@@ -18,9 +18,11 @@
   function isUnknown(res,q){
     const m=res.meta||{};
     const best=res.length?res[0].score:0;
-    if(!res.length || best<(CFG.minScore||10)) return true;
-    // بوابة التطابق الموضوعي: كلمات السؤال لازم تكون في عنوان/مقدمة أفضل صفحة
-    if(S.maxTitleOverlap(q,res) < (CFG.minTitleOverlap||0.15)) return true;
+    const ov=S.maxTitleOverlap(q,res);
+    if(!res.length) return true;
+    const passNormal = best>=(CFG.minScore||10) && ov>=(CFG.minTitleOverlap||0.15);
+    const passStrong = ov>=(CFG.strongOverlap||0.6) && best>=(CFG.strongOverlapMinScore||6);
+    if(!passNormal && !passStrong) return true;
     // سؤال بيدّعي وجود صفحة/شبهة برقم أو اسم مش موجودة
     if(q){ const c=S.claimsPage(q); if(!S.pageExists(idx,c)) return true; }
     return false;
