@@ -16,9 +16,19 @@
   function addUser(text){ const m=el('div','msg user',text); chat.appendChild(m); scroll(); return m; }
   function addBot(){ const m=el('div','msg bot'); const t=el('div','typing'); t.innerHTML='<i></i><i></i><i></i>'; m.appendChild(t); chat.appendChild(m); scroll(); return m; }
 
+  function fmt(text){
+    let s=String(text||'');
+    s=s.replace(/\n?\*\*المصادر:?\*\*[\s\S]*$/,'').replace(/\n?المصادر:\s*[^\n]*$/,'');
+    s=s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    s=s.replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>');
+    s=s.replace(/^\s*[*•-]\s+/gm,'• ');
+    return s.trim();
+  }
+
   function renderAnswer(box, data){
     box.innerHTML='';
-    const ans=el('div', null, data.answer||'');
+    const ans=el('div');
+    ans.innerHTML=fmt(data.answer||'');
     box.appendChild(ans);
     if(data.sources && data.sources.length){
       const wrap=el('div','sources');
