@@ -9,8 +9,9 @@
     providerModel: 'openai',
     // الموديلات على OpenRouter (النسخة اللي على دالة سيرفر بس — المفتاح مش بيوصل للمتصفح)
     // الترتيب: Nemotron (أكبر نسخة مجانية) → المزوّد العام المجاني (بدون أي مفتاح).
-    openrouterModel: 'google/gemma-4-31b-it:free',
-    openrouterFallbackModel: null,
+    // سلسلة موديلات: بيجرّبها بالترتيب، ولو كلها فشلت (429/5xx) بيرجع للمزوّد العام
+    openrouterModels: ['nvidia/nemotron-3-ultra-550b-a55b:free','particle-ai/particle-1:free','nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free','google/gemma-4-31b-it:free'],
+    openrouterModel: 'nvidia/nemotron-3-ultra-550b-a55b:free',
     // حد الاسترجاع: تحت الرقم ده البوت بيقول «مش عندي رد» ومش بيسأل الموديل أصلاً
     minScore: 10.0,
     // نسبة كلمات السؤال اللي لازم تكون في عنوان/مقدمة أفضل صفحة (بوابة التطابق الموضوعي)

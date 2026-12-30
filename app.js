@@ -247,6 +247,14 @@
           if(again && again.found && again.answer) data=again;
         }catch(e){}
       }
+      if(data.llm_unavailable){
+        box.classList.add('missing');
+        box.innerHTML='';
+        box.appendChild(el('div','err','الخدمة مشغولة دلوقتي (الموديلات المجانية كلها مشغولة). جرّب تاني بعد دقيقة.'));
+        const rt=el('button','chip','جرّب تاني'); rt.type='button'; rt.onclick=()=>{ box.remove(); handle(q); };
+        box.appendChild(rt);
+        return;
+      }
       if(!data.found || data.verdict==='none'){ renderMissing(box,q); return; }
       if(data.use && data.use.length && data.sources){
         const pick=data.use.filter(n=>n>=1&&n<=data.sources.length).map(n=>data.sources[n-1]);

@@ -26,7 +26,7 @@ async function callOpenRouter(messages, model){
       model: model,
       messages,
       temperature: 0.2,
-      max_tokens: 900
+      max_tokens: 2000
     })
   });
   const j = await r.json().catch(()=>({}));
@@ -78,19 +78,27 @@ module.exports = async (req, res) => {
   const provider = process.env.LLM_PROVIDER || (process.env.OPENROUTER_API_KEY ? 'openrouter' : 'pollinations');
   let raw = '';
   try{
+    let usedModel = null;
     if(provider === 'openrouter'){
-      const chain = [process.env.OPENROUTER_MODEL || CFG.openrouterModel].filter(Boolean);
-      let lastErr=null;
+      const envChain = process.env.OPENROUTER_MODELS || process.env.OPENROUTER_MODEL;
+      const chain = (envChain ? envChain.split(',') : (CFG.openrouterModels || [CFG.openrouterModel])).map(s=>String(s).trim()).filter(Boolean);
       for(const m of chain){
-        try{ raw = await callOpenRouter(prompt.messages, m); lastErr=null; break; }
-        catch(err){ lastErr=err; }
+        try{ raw = await callOpenRouter(prompt.messages, m); usedModel = m; break; }
+        catch(err){
+          const msg = String(err.message||'');
+          // 429/5xx/موديل مش متاح → جرّب اللي بعده. غير كده ارمي الخطأ.
+          if(!/4[0-9][0-9]|5[0-9][0-9]|rate|limit|timeout|empty/i.test(msg)) throw err;
+          console.warn('[yaqeen] model failed', m, msg.slice(0,120));
+        }
       }
-      if(lastErr){ raw = await callPollinations(prompt.messages); lastErr=null; }
-    } else {
+    }
+    if(!raw){
       raw = await callPollinations(prompt.messages);
+      usedModel = usedModel || 'pollinations:'+(process.env.POLLINATIONS_MODEL||'openai');
     }
   }catch(err){
-    res.status(502).json({error:String(err.message||err).slice(0,300), provider, best});
+    // كل الموديلات والمزوّد العام فشلوا: رد واضح بدل 502
+    res.status(200).json({found:false, llm_unavailable:true, error:String(err.message||err).slice(0,200), provider, best});
     return;
   }
   const out = P.parse(raw);
@@ -105,6 +113,6 @@ module.exports = async (req, res) => {
     clarify: !!out.clarify,
     answer: out.answer,
     sources: out.found ? prompt.sources : [],
-    provider, best
+    provider: usedModel || provider, best
   });
 };
