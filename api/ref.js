@@ -17,14 +17,14 @@ module.exports = async (req, res) => {
   const item = (j.items||[])[0];
   if(!item){ res.status(200).json({ref, status:'unknown'}); return; }
 
-  const labels = (item.labels||[]).map(l=>typeof l==='string'?l:(l.name||''));
-  const published = /^\[?published\]?$/i.test(labels.join(' ')) || /published/i.test(labels.join(' '));
+  const labels = (item.labels||[]).map(l=>typeof l==='string'?l:(l.name||'')).map(l=>String(l).toLowerCase());
+  // «answered» بس لما الصفحة تتنشر فعلًا (label: published) — قفل التذكرة لوحده مش دليل
+  const published = labels.indexOf('published') >= 0;
   res.status(200).json({
     ref,
-    status: item.state === 'closed' || published ? 'answered' : 'queued',
+    status: published ? 'answered' : 'queued',
     question: (item.title||'').replace(/^\[[^\]]+\]\s*/,''),
-    issue: item.number,
-    url: item.html_url,
     updated_at: item.updated_at
+    // مفيش url/issue هنا: ده صفحة عامة، ومش المفروض الزائر يوصله تذكرة داخلية
   });
 };

@@ -40,7 +40,7 @@
     if(!srv || !srv.status || srv.status==='unknown') return;
     var head2='<div class="ref">'+ref+'</div>';
     var pill = srv.status==='answered' ? '<span class="pill">الرد جاهز</span>' : '<span class="pill">في الطابور</span>';
-    var link = srv.url ? '<p><a class="btn" href="'+srv.url+'">افتح التذكرة</a></p>' : '';
+    var link = '';
     card.innerHTML = head2+'<p>'+pill+'</p>'+(srv.question?'<p>السؤال: «'+srv.question+'»</p>':'')+link+'<a class="btn" href="/basair-bot/">اسأل سؤال تاني</a>';
   }).catch(function(){});
   var head='<div class="ref">'+ref+'</div>';
